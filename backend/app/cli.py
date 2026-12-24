@@ -6,6 +6,7 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import asyncpg
 
@@ -13,27 +14,28 @@ from . import db
 from .config import get_config
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SUPABASE = ROOT / "supabase"
+DATABASE = ROOT / "database"
 
 
 async def migrate(url=None):
-    cfg = get_config()
-    url = url or cfg.database_url
-    if cfg.auth_provider == "local":  # create the development database on first run
-        base, name = url.rsplit("/", 1)
+    """Apply whatever is missing. Safe to run at every start, even from several servers at once."""
+    url = url or get_config().database_url
+    try:
+        conn = await asyncpg.connect(url, ssl=db.tls(url))
+    except asyncpg.InvalidCatalogNameError:  # first run on your own PostgreSQL: create the database
+        u = urlsplit(url)
+        name = u.path.lstrip("/")
         if not re.fullmatch(r"\w+", name):
             sys.exit("Unexpected database name")
-        admin = await asyncpg.connect(base + "/postgres")
-        if not await admin.fetchval("select 1 from pg_database where datname=$1", name):
-            await admin.execute(f'create database "{name}"')
+        admin = await asyncpg.connect(urlunsplit(u._replace(path="/postgres")), ssl=db.tls(url))
+        await admin.execute(f'create database "{name}"')
         await admin.close()
-    conn = await asyncpg.connect(url)
+        conn = await asyncpg.connect(url, ssl=db.tls(url))
     try:
-        if cfg.auth_provider == "local":
-            await conn.execute((SUPABASE / "local/000_supabase_shim.sql").read_text("utf8"))
+        await conn.execute("select pg_advisory_lock(72010)")  # released when the connection closes
         await conn.execute("create schema if not exists private; create table if not exists private.schema_migrations(name text primary key, applied_at timestamptz default now())")
         done = {r["name"] for r in await conn.fetch("select name from private.schema_migrations")}
-        for f in sorted((SUPABASE / "migrations").glob("*.sql")):
+        for f in sorted((DATABASE / "migrations").glob("*.sql")):
             if f.name not in done:
                 async with conn.transaction():
                     await conn.execute(f.read_text("utf8"))
@@ -57,11 +59,11 @@ async def make_admin(email):
 async def seed_demo(password):
     """Creates demo people and runs real deliveries through the real services. Development only."""
     cfg = get_config()
-    if cfg.environment == "production" or cfg.auth_provider != "local":
+    if cfg.environment == "production" or cfg.smtp_host:
         sys.exit("Demo data is only for local development.")
     from PIL import Image, ImageDraw
     from . import storage
-    from .auth_providers import provider
+    from . import accounts
     from .schemas import DeliveryIn
     from .security import handover_code
     from .services import deliveries as svc, dispatch, pricing, wallet
@@ -75,7 +77,7 @@ async def seed_demo(password):
         if uid:
             await db.close_pool()
             sys.exit("Demo data already exists.")
-        await provider().signup(email, password, {"full_name": name, "phone": f"0170000000{i}"})
+        await accounts.signup(email, password, name, f"0170000000{i}")
         async with db.tx() as conn:
             uid = ids[key] = await conn.fetchval("select id from users where email=$1", email)
             if is_admin:
@@ -87,7 +89,7 @@ async def seed_demo(password):
                 d.text((40, 40), "DEMO CARD - NOT A REAL ID", fill="white", font_size=34)
                 d.text((40, 180), name, fill="#10231C", font_size=54)
                 buf = io.BytesIO(); img.save(buf, "PNG")
-                path = await storage.save(uid, storage.clean_image(buf.getvalue()))
+                path = await storage.save(conn, uid, storage.clean_image(buf.getvalue()))
                 await conn.execute("insert into delivery_partners(user_id,student_id,department,id_card_path,referral_code,status,is_online,online_since,last_seen_at,reviewed_by,reviewed_at) values($1,$2,'Computer Science and Engineering',$3,$4,'approved',true,now(),now(),$5,now())", uid, f"01120000{i:02d}", path, f"DEMO{i}XY", ids["admin"])
     async with db.tx() as conn:
         for k in ("customer", "farhana"):

@@ -11,7 +11,7 @@ import { SIZES, Waybill } from '@/components/job'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { Field, Select } from '@/components/ui/form'
-import { api, useSession } from '@/lib/api'
+import { api, PREVIEW, useSession } from '@/lib/api'
 import { useCampus, useConfig, useDark, useDebounced, useMedia } from '@/lib/hooks'
 import type { Loc, Quote, Size } from '@/lib/types'
 import { cn, floorName, taka } from '@/lib/utils'
@@ -125,7 +125,7 @@ function Prices({ e }: { e: Estimate }) {
       <div className="mx-auto grid max-w-[1240px] items-stretch gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
         <div>
           <h2 className="display text-[clamp(2.4rem,5vw,4rem)]">Priced by the walk, not by a guess.</h2>
-          <p className="mt-4 max-w-[46ch] text-lg text-muted">This is the live price list. Choose two places, or tap the map to move the drop-off.</p>
+          <p className="mt-4 max-w-[46ch] text-lg text-muted">This is the {PREVIEW ? 'real' : 'live'} price list. Choose two places, or tap the map to move the drop-off.</p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             <Field label="From"><Select value={form.from} onChange={x => set(f => ({ ...f, from: x.target.value }))}>{options}</Select></Field>
             <Field label="To"><Select value={form.to} onChange={x => set(f => ({ ...f, to: x.target.value }))}>{options}</Select></Field>

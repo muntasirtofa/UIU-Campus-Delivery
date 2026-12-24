@@ -10,7 +10,25 @@ A standalone product: one web app, one API, one PostgreSQL database.
 | **Partner** | Application with ID card, job marketplace, offers and holds, step-by-step routes, code or QR verification, earnings and withdrawals, community, competitions, badges, referrals |
 | **Admin** | Live operations, manual assignment, partner approval, finance, cases, risk flags, campus editor, printable QR posters, rules, reports, audit log |
 
-**Stack:** React, TypeScript, Tailwind, Three.js (React Three Fiber), GSAP, Motion and TanStack Query; FastAPI with REST and WebSockets; PostgreSQL with row level security, built for Supabase.
+**Stack:** React, TypeScript, Tailwind, Three.js (React Three Fiber), GSAP, Motion and TanStack Query; FastAPI with REST and WebSockets; PostgreSQL with row level security. Sign-in and private files live in the same database, so it runs on any host.
+
+## Run it from GitHub
+
+**See the site.** The *Website* workflow publishes the landing page to GitHub Pages, with the 3D campus and the real price calculator. It has no server, so accounts and deliveries are not open there.
+
+1. Pages needs a public repository, or a paid GitHub plan for a private one.
+2. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. Open **Actions > Website > Run workflow**. Later pushes to `main` publish by themselves.
+
+The address is `https://<your-user-name>.github.io/UIU-Campus-Delivery/`.
+
+**Use the whole app.** A GitHub codespace runs everything, with sample people and deliveries, in a computer GitHub lends you. It works for a private repository too.
+
+1. On the repository page, choose **Code > Codespaces > Create codespace on main**. The first start takes several minutes.
+2. When the terminal says it is running, open port 8000 from the **Ports** tab.
+3. Sign in as `customer@demo.uiu.ac.bd`, `partner@demo.uiu.ac.bd` or `admin@demo.uiu.ac.bd` with the password shown in the terminal.
+
+Only you can open that address. Stop the codespace when you finish, because it uses your free monthly hours.
 
 ## Run it on your computer
 
@@ -77,27 +95,30 @@ The tests use real PostgreSQL in separate `cd_test*` databases. They cover the d
 
 Before pushing frontend changes, run `npm run build` in `frontend`. It type-checks as well.
 
-## Deploy
+## Host it
 
-> The Supabase sign-in and storage code is written but has not yet been run against a live project. Try it on a staging project first.
+You need a server that keeps running, PostgreSQL 16 or newer, and a mail server. Nothing is tied to one company.
 
-1. Create a Supabase project used only by this app, with a private storage bucket named `identity`.
-2. Set these on the API host:
+**Everything on one server with Docker**
 
-   | Variable | Value |
-   |---|---|
-   | `ENVIRONMENT` | `production` |
-   | `DATABASE_URL` | The **session mode** connection string (port 5432). Realtime does not work on port 6543 |
-   | `APP_SECRET` | A new random value. Changing it later invalidates open handover codes |
-   | `AUTH_PROVIDER`, `STORAGE_PROVIDER` | `supabase` |
-   | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | From the project's API settings. The service role key belongs only on the API |
-   | `CORS_ORIGINS`, `APP_URL` | The web app's address |
+1. Copy `.env.example` to `.env` and fill it in, with `ENVIRONMENT=production`.
+2. Run `docker compose up --build --detach`. This starts PostgreSQL and the app on port 8000, and creates the tables.
+3. Put HTTPS in front of it, with Caddy, nginx or your host's own proxy. Phone cameras and location only work over HTTPS.
+4. Sign up in the app, then make yourself the administrator: `docker compose exec app python -m app.cli make-admin you@bscse.uiu.ac.bd`
+5. Back up the database. It holds everything, ID photos included: `docker compose exec db pg_dump -U campus campus_delivery > backup.sql`
 
-3. Run `python -m app.cli migrate` once, then start `uvicorn app.main:app --host 0.0.0.0 --port 8000`. Never apply `supabase/local`; it imitates Supabase on plain PostgreSQL.
-4. Build the web app with `VITE_API_URL` set to the API's address, and host `frontend/dist` anywhere static. Send unknown paths to `index.html`.
-5. Sign up, then run `make-admin` for the first administrator.
+**A hosting service with its own PostgreSQL.** Deploy the `Dockerfile` and set these. The app creates its tables when it starts.
 
-Phone cameras and location only work over HTTPS (or on localhost).
+| Variable | Value |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | The direct connection string, for a user that may create roles. A transaction pooler does not support live updates |
+| `APP_SECRET` | At least 32 random characters. Changing it later invalidates open handover codes |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Your mail server. Sign-up and password reset send codes through it |
+
+**The website somewhere else, such as Vercel or GitHub Pages.** Host the API as above and set its `CORS_ORIGINS` to the website's address without a path. For Vercel, use `frontend` as the project folder and set `VITE_API_URL` to the API's address. For GitHub Pages, add that address as the repository variable `API_URL`. The API itself does not fit Vercel functions, because it keeps WebSocket connections open and runs scheduled work.
+
+Put the API close to the database. When nobody is connected and nothing is due, the app sends no queries, so a database that sleeps when idle can do so.
 
 ## Project layout
 
@@ -107,22 +128,24 @@ backend/app/services    Business rules: dispatch, ledger, pricing, rewards
 backend/app/worker.py   Scheduled jobs, offer expiry, earnings release
 frontend/src/pages      Customer, partner and admin screens
 frontend/src/components Shared interface, 2D map, 3D campus
-supabase/migrations     Tables, integrity rules, row level security, reference data
+database/migrations     Tables, integrity rules, row level security, reference data
 tools                   Campus geometry and documentation generators
 docs                    Product and technical documentation
+.devcontainer           Runs the whole app in a GitHub codespace
+.github/workflows       Tests, and the GitHub Pages site
 ```
 
 ## Documentation
 
 [PRD](docs/01-prd.md) · [Architecture](docs/02-architecture.md) · [Roles](docs/03-roles-permissions.md) · [Modules](docs/04-modules.md) · [ER diagrams](docs/05-er-diagram.md) · [Database schema](docs/06-database-schema.md) · [API](docs/07-api.md) · [Realtime events](docs/08-realtime-events.md) · [Design system](docs/09-design-system.md) · [Roadmap](docs/10-roadmap.md)
 
-After a migration or route change, regenerate the ER, schema and API pages with `backend\.venv\Scripts\python tools\build_docs.py`.
+After a migration or route change, regenerate the ER, schema and API pages with `backend\.venv\Scripts\python tools\build_docs.py`. After changing prices, rules or the campus, run `tools\build_preview.py` the same way, then `node tools\check_preview.mjs`.
 
 ## Not included yet
 
 - **Online payment.** Top-ups are mobile money transfers that an admin checks, and withdrawals are paid by hand and recorded with a reference.
 - **AI support.** Support is handled by people.
-- **Password reset** works only with Supabase sign-in.
+- **Password reset** needs a mail server. Without one, which is only allowed in development, sign-up skips the email code.
 - **Building details need checking on site.** The floor count was taken from photos, and places marked "Check position" in the campus editor are estimates.
 
 Campus map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.

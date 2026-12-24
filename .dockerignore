@@ -1,0 +1,12 @@
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/storage
+**/*.log
+.git
+.localdb
+.claude
+docs

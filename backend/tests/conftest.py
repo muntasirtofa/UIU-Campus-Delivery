@@ -8,27 +8,26 @@ import uuid
 NAME = os.environ.get("TEST_DB", "cd_test")
 assert re.fullmatch(r"cd_test\w*", NAME), "test databases must be named cd_test*"
 BASE = os.environ.get("TEST_PG", "postgresql://postgres@127.0.0.1:54329")
-os.environ |= {"DATABASE_URL": f"{BASE}/{NAME}", "APP_SECRET": "t" * 40, "ENVIRONMENT": "test", "AUTH_PROVIDER": "local", "STORAGE_PROVIDER": "local", "RUN_WORKER": "false"}
+os.environ |= {"DATABASE_URL": f"{BASE}/{NAME}", "APP_SECRET": "t" * 40, "ENVIRONMENT": "test", "SMTP_HOST": "", "RUN_WORKER": "false"}
 
 import asyncpg
 import httpx
 import pytest_asyncio
 from PIL import Image
 
-from app import cli, db, security, storage
+from app import cli, db, security
 from app.main import app
 from app.routers import auth as auth_router
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
-async def database(tmp_path_factory):
-    storage.LOCAL = tmp_path_factory.mktemp("storage")
+async def database():
     admin = await asyncpg.connect(BASE + "/postgres")
     await admin.execute(f'drop database if exists "{NAME}" with (force)')
     await admin.close()
     await cli.migrate()
     await db.open_pool()
-    for limiter in (auth_router.per_account, auth_router.per_ip, auth_router.signups):
+    for limiter in (auth_router.per_account, auth_router.per_email, auth_router.per_ip, auth_router.signups):
         limiter.limit = 10_000
     async with db.tx() as c:  # predictable prices and no automatic offers unless a test asks for them
         await c.execute("insert into platform_settings(key,value) values('pricing',$1),('dispatch',$2) on conflict (key) do update set value=excluded.value", {"peak_windows": [], "demand_enabled": False}, {"mode": "marketplace"})

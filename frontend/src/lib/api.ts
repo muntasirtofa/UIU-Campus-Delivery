@@ -1,9 +1,13 @@
 import { create } from 'zustand'
 
+/** The static preview has no server: see preview.ts. */
+export const PREVIEW = import.meta.env.VITE_PREVIEW === '1'
+/** Where the app lives, for links people share or scan. It may be a folder, as on GitHub Pages. */
+export const HOME = location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')
 const BASE = (import.meta.env.VITE_API_URL ?? '') + '/api/v1'
 export const WS_URL = (BASE.startsWith('http') ? BASE : location.origin + BASE).replace(/^http/, 'ws') + '/ws'
 
-interface Session { access_token: string; refresh_token: string }
+export interface Session { access_token: string; refresh_token: string }
 const KEY = 'cd.session'
 const stored = (): Session | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') } catch { return null } }
 
@@ -54,6 +58,7 @@ async function send(path: string, init: RequestInit, retry = true): Promise<Resp
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.VITE_PREVIEW === '1') return (await import('./preview')).answer(path, body) as T
   const r = await send(path, { method, body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body) })
   return r.status === 204 ? (undefined as T) : r.json()
 }

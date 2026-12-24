@@ -35,6 +35,7 @@ Notifications are sent inside the transaction, so PostgreSQL delivers them only 
 | 4401 | Token missing, invalid or expired | Refreshes the session, then reconnects |
 | 4403 | Account suspended | Stops, and shows the suspension notice |
 | 4000 | Role or status changed | Reconnects to get its new channels |
+| 1013 | The database cannot be reached | Retries like network trouble |
 | other | Network trouble | Retries after 1, 2, 4 and up to 20 seconds, then refetches everything |
 
 ## Channels
@@ -68,4 +69,6 @@ Every message is `{"type": ..., "data": {...}}`.
 
 Emit events with `emit(conn, channels, type, data)` from `backend/app/events.py`, always on the connection that holds the transaction. The browser side is `frontend/src/lib/live.ts`.
 
-`LISTEN` needs a session-mode database connection. Supabase's transaction pooler (port 6543) does not support it; use port 5432.
+`LISTEN` needs a direct database connection. Transaction poolers do not support it, and the API refuses to start with the usual pooler addresses.
+
+The API listens only while someone is connected, so an idle database can sleep. `ready` is sent once the listener is running, so nothing after it is missed. A tab that has been hidden for five minutes disconnects and catches up when it is opened again, except for partners on duty.

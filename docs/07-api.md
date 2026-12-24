@@ -9,11 +9,13 @@ Errors are always `{"error": {"code", "message", ...}}`. Money is integer poisha
 | Method | Path | Query | Body fields |
 |---|---|---|---|
 | POST | `/auth/signup` |  | email, password, full_name, phone |
+| POST | `/auth/confirm` |  | ticket, code |
+| POST | `/auth/resend` |  | ticket |
 | POST | `/auth/login` |  | email, password |
+| POST | `/auth/forgot` |  | email |
+| POST | `/auth/reset` |  | ticket, code, password |
 | POST | `/auth/refresh` |  | refresh_token |
 | POST | `/auth/logout` |  | refresh_token |
-| POST | `/auth/recover` |  | email |
-| POST | `/auth/reset-password` |  | access_token, password |
 
 ## Me
 

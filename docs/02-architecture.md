@@ -11,25 +11,23 @@ flowchart LR
     W[Background worker]
     W --> S
   end
-  subgraph Supabase
-    PG[(PostgreSQL + RLS)]
-    AU[Auth]
-    ST[Storage]
-  end
+  PG[(PostgreSQL + RLS)]
+  M[Mail server]
   UI -- HTTPS --> R
   UI <-- WSS --> H
   S -- SQL transactions --> PG
   PG -- LISTEN/NOTIFY --> H
-  R --> AU
-  S --> ST
+  R -- codes --> M
 ```
 
 A modular monolith: one API process, one SPA, one database. Module boundaries are Python packages, not network calls.
 
 ## Why it is shaped this way
 - **NOTIFY inside the transaction.** Events are emitted with `pg_notify` in the same transaction as the change, so a rolled-back action can never be announced, and several API processes can run side by side without Redis.
-- **Worker in the API process.** It takes a PostgreSQL advisory lock each tick, so only one instance works at a time. It publishes scheduled jobs, rotates offers, handles no-shows, expires jobs, auto-confirms, clears earnings and closes competitions.
-- **Providers.** `AuthProvider` and `StorageProvider` each have a Supabase and a local implementation, chosen by environment. Local mode stores users in the same `auth.users` shape Supabase uses, so migrations are identical. The API refuses to start in production with local auth.
+- **Worker in the API process.** It works out when the next thing is due and sleeps until then, or until something is written. It takes a PostgreSQL advisory lock each tick, so only one instance works at a time. It publishes scheduled jobs, rotates offers, handles no-shows, expires jobs, auto-confirms, clears earnings and closes competitions.
+- **PostgreSQL is the only service it needs**, plus a mail server for codes. Accounts and sessions are in the `accounts` schema and ID photos in `private.files`, which only the API can read. One backup covers everything, and moving hosts means moving one database.
+- **An address is confirmed before the account exists.** Sign-up details wait with an emailed code that only works in the browser that asked for it, so nobody can plant a password on somebody else's address. Codes last 10 minutes, allow 5 guesses, and are stored only as an HMAC.
+- **An idle database can sleep.** The listener connects only while a WebSocket is open, idle connections close after two minutes, and a tab hidden for five minutes disconnects unless its user is a partner on duty.
 
 ## Consistency
 | Risk | Guard |
@@ -44,10 +42,13 @@ A modular monolith: one API process, one SPA, one database. Module boundaries ar
 Lock order is always delivery → partner → wallets (by id), which rules out deadlocks between services.
 
 ## Security
-- JWT verified on every request (HS256 locally, Supabase JWKS in production); role and suspension are read from the database, never from the token.
-- RLS is enabled on every table. Clients can only *read* their own rows through the Supabase Data API; every write goes through FastAPI.
+- The API signs its own access tokens (HS256) after checking the password or session, and verifies them on every request; role and suspension are read from the database, never from the token.
+- Signing out or resetting the password ends the session; a reset ends all of them. An access token already issued stays valid until it expires, at most 15 minutes.
+- RLS is enabled on every table as a second barrier. Browsers have no database access; if a data API is ever opened, people could only *read* their own rows.
 - Handover codes are derived with HMAC and never stored. Five wrong attempts lock entry for ten minutes.
-- ID card images live in a private bucket and are streamed only to admins.
+- ID card images are kept in a table with no public access and are streamed only to admins, and each view is logged.
 
 ## Deployment
-Frontend: any static host. API: any container host with one or more instances. Database/Auth/Storage: a Supabase project dedicated to this product.
+One container serves the web app and the API and applies migrations when it starts; `compose.yaml` adds PostgreSQL. More than one instance can run at once. The web app can also be hosted separately. The README has the steps.
+
+GitHub Pages shows a static preview: the landing page, answered from a snapshot of the real rules and campus. `tools/check_preview.mjs` proves its prices equal the API's on every route.

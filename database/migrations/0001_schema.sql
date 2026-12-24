@@ -17,7 +17,7 @@ create type txn_kind as enum ('topup','hold','refund','settlement','settlement_r
 
 -- identity ------------------------------------------------------------------
 create table users (
-  id uuid primary key references auth.users(id) on delete restrict,
+  id uuid primary key,  -- same id as accounts.logins, added in 0005
   email text not null unique,
   full_name text not null check (char_length(full_name) between 2 and 80),
   phone text check (phone ~ '^\+?[0-9]{10,15}$'),

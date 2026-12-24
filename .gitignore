@@ -18,6 +18,7 @@ dist/
 .localdb/
 .localdb.log
 storage/
+tools/preview_cases.json
 *.log
 
 # editors / OS

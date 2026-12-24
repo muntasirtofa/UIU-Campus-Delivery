@@ -83,9 +83,9 @@ async def test_database_refuses_bad_writes(world):
     await refused("""with t as (insert into wallet_transactions(kind,idempotency_key,memo) values('adjustment','bad','bad') returning id)
         insert into wallet_entries(transaction_id,wallet_id,amount) select t.id, w.id, 500 from t, delivery_wallets w where w.owner_id=$1""", c.id, error=asyncpg.CheckViolationError)
     await refused("""insert into delivery_assignments(delivery_id,partner_id,source,status) values($1,$2,'admin','accepted'),($1,$2,'admin','accepted')""", did, p.id, error=asyncpg.UniqueViolationError)
-    with pytest.raises(asyncpg.CheckViolationError):  # sign-up straight against the auth table
+    with pytest.raises(asyncpg.CheckViolationError):  # signed up straight with the provider
         async with db.tx() as conn:
-            await conn.execute("insert into auth.users(email,encrypted_password) values('intruder@gmail.com','x')")
+            await conn.execute("select create_profile(gen_random_uuid(),'intruder@gmail.com','Intruder',null)")
 
 
 async def test_row_level_security(world):

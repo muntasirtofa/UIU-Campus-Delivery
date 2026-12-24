@@ -80,7 +80,7 @@ for e in edges:
 out += ["", "insert into campus_edges (a,b,length_m) values", ",\n".join(rows) + ";", "",
         "insert into delivery_locations (code,name,kind,zone_id,building_id,node_id,fixed_floor,position_verified) values"]
 out.append(",\n".join(f"  ({q(c)},{q(n)},{q(k)},(select id from campus_zones where code={q(z)}),{'(select id from campus_buildings where code=' + q('ACADEMIC') + ')' if inb else 'null'},{q(nd)},{q(f)},{b(v)})" for c, n, k, z, inb, nd, f, v in locations) + ";")
-(ROOT / "supabase/migrations/0004_reference_data.sql").write_text("\n".join(out) + "\n", encoding="utf8")
+(ROOT / "database/migrations/0004_reference_data.sql").write_text("\n".join(out) + "\n", encoding="utf8")
 
 roads, context = [], []
 for i, w in ways.items():

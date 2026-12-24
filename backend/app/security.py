@@ -7,7 +7,7 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, Header
 
-from .auth_providers import provider
+from .accounts import verify
 from .config import get_config
 from .db import get_conn
 from .errors import AppError
@@ -18,7 +18,7 @@ Conn = Annotated[object, Depends(get_conn, scope="function")]
 
 async def load_user(conn, token: str):
     try:
-        claims = await provider().verify(token)
+        claims = verify(token)
     except jwt.PyJWTError:
         raise AppError(401, "session_expired", "Your session has ended. Sign in again.")
     user = await conn.fetchrow("""select u.*, p.status::text partner_status from users u left join delivery_partners p on p.user_id=u.id where u.id=$1""", claims["sub"])

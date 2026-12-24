@@ -45,12 +45,19 @@ class Refresh(Body):
     refresh_token: str = Field(min_length=10, max_length=2000)
 
 
-class Recover(Body):
+class CodeTicket(Body):
+    ticket: UUID
+
+
+class Confirm(CodeTicket):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
+
+
+class Forgot(Body):
     email: EmailStr
 
 
-class ResetPassword(Body):
-    access_token: str = Field(max_length=5000)
+class Reset(Confirm):
     password: str = Field(min_length=8, max_length=128)
 
 

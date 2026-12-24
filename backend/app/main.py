@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import db, errors, worker
+from . import db, errors, web, worker
 from .config import get_config
 from .events import hub
 from .routers import admin, auth, campus, community, deliveries, me, partner, support, wallet, ws
@@ -35,10 +35,15 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in cfg.cors_or
 @app.middleware("http")
 async def headers(request, call_next):
     r = await call_next(request)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):  # committed by now
+        worker.poke()
     r.headers["X-Content-Type-Options"] = "nosniff"
-    r.headers["Cache-Control"] = "no-store"
+    if request.url.path.startswith("/api/"):
+        r.headers["Cache-Control"] = "no-store"
     return r
 
 
 for m in (auth, me, campus, deliveries, partner, wallet, community, support, admin, ws):
     app.include_router(m.router, prefix="/api/v1")
+if cfg.serve_web:
+    web.install(app, cfg.web_dir)

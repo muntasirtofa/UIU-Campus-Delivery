@@ -45,7 +45,7 @@ erDiagram
     timestamptz read_at
     timestamptz created_at
   }
-  auth_users ||--o| users : "id"
+  accounts_logins ||--o| users : "id"
   users ||--o| customer_profiles : "user_id"
   campus_nodes ||--o{ delivery_partners : "last_node_id"
   users ||--o{ delivery_partners : "reviewed_by"

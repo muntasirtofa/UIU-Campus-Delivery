@@ -28,7 +28,9 @@ async def socket(ws: WebSocket):
         return
     channels = [f"user:{user['id']}"] + (["partners"] if user["partner_status"] == "approved" else []) + (["admins"] if user["role"] == "admin" else [])
     hub.join(ws, channels)
+    seen = 0.0
     try:
+        await hub.listening()
         await ws.send_text('{"type":"ready","data":{}}')
         while (left := claims["exp"] - time.time()) > 0:
             try:
@@ -36,11 +38,14 @@ async def socket(ws: WebSocket):
             except asyncio.TimeoutError:
                 if left > 60:
                     break
-            if user["partner_status"] == "approved":
+            if user["partner_status"] == "approved" and time.monotonic() - seen > 60:
+                seen = time.monotonic()
                 async with db.tx() as conn:
                     await conn.execute("update delivery_partners set last_seen_at=now() where user_id=$1 and is_online and last_seen_at < now()-interval '1 minute'", user["id"])
         await ws.close(4401)
     except (WebSocketDisconnect, RuntimeError):
         pass
+    except asyncio.TimeoutError:  # the database is unreachable: the client retries with a growing delay
+        await ws.close(1013)
     finally:
         hub.leave(ws)

@@ -11,7 +11,7 @@ import { Badge, Card, CardTitle, Empty, Failed, Loading } from '@/components/ui/
 import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea, ToggleRow } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/overlay'
-import { api, type ApiError } from '@/lib/api'
+import { HOME, api, type ApiError } from '@/lib/api'
 import { useAction, useApi, useCampus } from '@/lib/hooks'
 import type { Loc } from '@/lib/types'
 import { cn, DAYS, dhakaToIso, floorName, isoToDhaka, taka, when } from '@/lib/utils'
@@ -55,7 +55,7 @@ export function CampusEditor() {
 }
 
 function Poster({ l }: { l: Loc }) {
-  const [src, setSrc] = useState(''); useEffect(() => { QR.toDataURL(`${location.origin}/here/${l.code}`, { margin: 0, width: 720, color: { dark: '#10231c', light: '#ffffff' } }).then(setSrc) }, [l.code])
+  const [src, setSrc] = useState(''); useEffect(() => { QR.toDataURL(`${HOME}/here/${l.code}`, { margin: 0, width: 720, color: { dark: '#10231c', light: '#ffffff' } }).then(setSrc) }, [l.code])
   return <article className="flex aspect-[210/297] w-full flex-col justify-between overflow-hidden bg-[#ffb81c] p-[9%] text-[#10231c] [print-color-adjust:exact] print:h-[297mm] print:w-[210mm] print:break-after-page"><div className="[&_*]:!text-[#10231c] [--mark:#10231c]"><Logo /></div><div><p className="text-xl font-semibold">You are at</p><h2 className="display text-[clamp(2.6rem,6vw,4.6rem)] leading-[.9]">{l.name}</h2></div><div className="self-center rounded-3xl bg-white p-6">{src && <img src={src} alt={`QR code for ${l.name}`} className="w-60 print:w-[88mm]" />}</div><p className="display text-3xl leading-none">Scan to send something from here.</p></article>
 }
 export function Posters() {

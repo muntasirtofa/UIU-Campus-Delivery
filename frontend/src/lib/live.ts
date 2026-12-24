@@ -2,8 +2,8 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { create } from 'zustand'
-import { refreshSession, useSession, WS_URL } from './api'
-import type { DeliveryDetail } from './types'
+import { HOME, refreshSession, useSession, WS_URL } from './api'
+import type { DeliveryDetail, Me } from './types'
 
 export const useLive = create<{ connected: boolean }>(() => ({ connected: false }))
 type Msg = { type: string; data: Record<string, never> & { id?: string; x?: number; y?: number; title?: string; body?: string; link?: string; from?: string; to?: string; kind?: string; source?: string } }
@@ -32,7 +32,7 @@ function handle(qc: QueryClient, m: Msg, go: (to: string) => void) {
     const me = qc.getQueryData<{ id: string }>(['me'])
     if (m.data.to === me?.id && !location.pathname.includes(m.data.id!)) toast(m.data.from, { description: m.data.body })
   }
-  if (m.type === 'notification' && m.data.link !== location.pathname)
+  if (m.type === 'notification' && HOME + m.data.link !== location.origin + location.pathname)
     toast(m.data.title, { description: m.data.body, action: m.data.link ? { label: 'Open', onClick: () => go(m.data.link!) } : undefined })
 }
 
@@ -41,8 +41,9 @@ export function useLiveUpdates(go: (to: string) => void) {
   const qc = useQueryClient(), token = useSession(s => s.session?.access_token)
   useEffect(() => {
     if (!token) return
-    let ws: WebSocket, beat = 0, retry = 0, timer = 0, stopped = false, first = true
+    let ws: WebSocket, beat = 0, retry = 0, timer = 0, idle = 0, stopped = false, first = true, resting = false
     const open = () => {
+      const started = Date.now()
       ws = new WebSocket(WS_URL)
       ws.onopen = () => ws.send(JSON.stringify({ token }))
       ws.onmessage = e => {
@@ -50,19 +51,26 @@ export function useLiveUpdates(go: (to: string) => void) {
         if (m.type === 'ready') {
           retry = 0; useLive.setState({ connected: true })
           beat = window.setInterval(() => ws.readyState === 1 && ws.send('.'), 25_000)
-          if (!first) qc.invalidateQueries()
+          if (!first || Date.now() - started > 1500) qc.invalidateQueries() // a slow start may have missed a change
           first = false
         } else handle(qc, m, go)
       }
       ws.onclose = e => {
         clearInterval(beat); useLive.setState({ connected: false })
-        if (stopped) return
+        if (stopped || resting) return
         if (e.code === 4403) { qc.invalidateQueries({ queryKey: ['me'] }); return }
         if (e.code === 4401) { refreshSession(); return } // a new token restarts this effect
         timer = window.setTimeout(open, Math.min(1000 * 2 ** retry++, 20_000))
       }
     }
+    // A forgotten tab lets go after five minutes, so the database can sleep. Partners on duty stay connected for offers.
+    const watch = () => {
+      clearTimeout(idle)
+      if (document.hidden) idle = window.setTimeout(() => { if (!qc.getQueryData<Me>(['me'])?.partner?.is_online) { resting = true; clearTimeout(timer); ws.close() } }, 300_000)
+      else if (resting) { resting = false; open() }
+    }
+    document.addEventListener('visibilitychange', watch)
     open()
-    return () => { stopped = true; clearInterval(beat); clearTimeout(timer); ws.close(); useLive.setState({ connected: false }) }
+    return () => { stopped = true; document.removeEventListener('visibilitychange', watch); clearTimeout(idle); clearInterval(beat); clearTimeout(timer); ws.close(); useLive.setState({ connected: false }) }
   }, [token]) // eslint-disable-line
 }

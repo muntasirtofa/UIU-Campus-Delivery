@@ -4,12 +4,12 @@ import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
 import { Mark } from './components/brand'
-import { ApiError } from './lib/api'
+import { ApiError, PREVIEW } from './lib/api'
 import { useDark, useMedia } from './lib/hooks'
 
 const pick = <T extends Record<string, unknown>>(load: () => Promise<T>) => (name: keyof T & string) => lazy(async () => ({ default: (await load())[name] as React.ComponentType }))
 const Landing = lazy(() => import('./pages/landing/Landing'))
-const auth = pick(() => import('./pages/auth/Auth')), Login = auth('Login'), Register = auth('Register'), Forgot = auth('Forgot'), Reset = auth('Reset')
+const auth = pick(() => import('./pages/auth/Auth')), Login = auth('Login'), Register = auth('Register'), Forgot = auth('Forgot'), NotOpen = auth('NotOpen')
 const cust = pick(() => import('./pages/customer/Customer')), CustomerLayout = cust('CustomerLayout'), Home = cust('Home'), SendPage = cust('SendPage'), Track = cust('Track'), HistoryPage = cust('HistoryPage'), WalletPage = cust('WalletPage'), NotFound = cust('NotFound')
 const more = pick(() => import('./pages/customer/More')), Support = more('Support'), SupportThread = more('SupportThread'), Deliver = more('Deliver'), Account = more('Account'), Here = more('Here')
 const work = pick(() => import('./pages/partner/Work')), PartnerLayout = work('PartnerLayout'), Today = work('Today'), Jobs = work('Jobs'), JobPage = work('JobPage')
@@ -25,12 +25,12 @@ const Toasts = () => { const dark = useDark(), wide = useMedia('(min-width: 768p
 
 export default function App() {
   return (
-    <QueryClientProvider client={qc}><MotionConfig reducedMotion="user"><BrowserRouter><ScrollTop /><Suspense fallback={<Wait />}><Routes>
-      <Route index element={<Landing />} /><Route path="login" element={<Login />} /><Route path="register" element={<Register />} /><Route path="forgot-password" element={<Forgot />} /><Route path="reset-password" element={<Reset />} /><Route path="here/:code" element={<Here />} />
+    <QueryClientProvider client={qc}><MotionConfig reducedMotion="user"><BrowserRouter basename={import.meta.env.BASE_URL}><ScrollTop /><Suspense fallback={<Wait />}>{PREVIEW ? <Routes><Route index element={<Landing />} /><Route path="*" element={<NotOpen />} /></Routes> : <Routes>
+      <Route index element={<Landing />} /><Route path="login" element={<Login />} /><Route path="register" element={<Register />} /><Route path="forgot-password" element={<Forgot />} /><Route path="here/:code" element={<Here />} />
       <Route path="app" element={<CustomerLayout />}><Route index element={<Home />} /><Route path="send" element={<SendPage />} /><Route path="d/:id" element={<Track />} /><Route path="history" element={<HistoryPage />} /><Route path="wallet" element={<WalletPage />} /><Route path="support" element={<Support />} /><Route path="support/:id" element={<SupportThread />} /><Route path="deliver" element={<Deliver />} /><Route path="account" element={<Account />} /></Route>
       <Route path="partner" element={<PartnerLayout />}><Route index element={<Today />} /><Route path="jobs" element={<Jobs />} /><Route path="job/:id" element={<JobPage />} /><Route path="earnings" element={<EarningsPage />} /><Route path="community" element={<CommunityPage />} /><Route path="profile" element={<ProfilePage />} /></Route>
       <Route path="admin" element={<AdminLayout />}><Route index element={<Overview />} /><Route path="operations" element={<Operations />} /><Route path="partners" element={<Partners />} /><Route path="people" element={<People />} /><Route path="finance" element={<Finance />} /><Route path="cases" element={<Cases />} /><Route path="cases/:id" element={<CasePage />} /><Route path="risk" element={<Risk />} /><Route path="campus" element={<CampusEditor />} /><Route path="community" element={<AdminCommunity />} /><Route path="rules" element={<Rules />} /><Route path="reports" element={<Reports />} /></Route>
       <Route path="admin/posters" element={<Posters />} /><Route path="partner/*" element={<Navigate to="/partner" replace />} /><Route path="*" element={<NotFound />} />
-    </Routes></Suspense><Toasts /></BrowserRouter></MotionConfig></QueryClientProvider>
+    </Routes>}</Suspense><Toasts /></BrowserRouter></MotionConfig></QueryClientProvider>
   )
 }

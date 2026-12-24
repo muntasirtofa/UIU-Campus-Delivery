@@ -111,7 +111,7 @@ async def id_card(uid: UUID, conn: Conn, admin: Admin):
     if not path:
         raise not_found("That application")
     await audit(conn, admin["id"], "partner.view_id", "user", uid)
-    return Response(await storage.read(path), media_type="image/jpeg")
+    return Response(await storage.read(conn, path), media_type="image/jpeg")
 
 
 @router.post("/partners/{uid}/review", status_code=204)

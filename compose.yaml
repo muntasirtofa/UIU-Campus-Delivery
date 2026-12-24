@@ -1,0 +1,32 @@
+# The whole product on any computer with Docker: docker compose up --build
+# Settings come from a .env file next to this one. See .env.example.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: campus_delivery
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U campus -d campus_delivery
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["${PORT:-8000}:8000"]
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: postgresql://campus:${DB_PASSWORD}@db:5432/campus_delivery?sslmode=disable
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+volumes:
+  db:

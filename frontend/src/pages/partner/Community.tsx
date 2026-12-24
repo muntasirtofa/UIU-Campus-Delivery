@@ -9,7 +9,7 @@ import { Avatar, Badge, Card, CardTitle, Empty, Failed, Loading } from '@/compon
 import { Button } from '@/components/ui/button'
 import { Choice, Input, Textarea } from '@/components/ui/form'
 import { Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/overlay'
-import { api, type ApiError } from '@/lib/api'
+import { HOME, api, type ApiError } from '@/lib/api'
 import { useAction, useApi, useConfig } from '@/lib/hooks'
 import { ago, cn, day, plural, taka, when } from '@/lib/utils'
 
@@ -77,7 +77,7 @@ function Referrals() {
   const q = useApi<{ code: string; referrer_bonus: number; referee_bonus: number; referral_deliveries: number; friends: { name: string; status: 'pending' | 'rewarded'; completed: number; created_at: string }[] }>(['referrals'], '/community/referrals')
   if (q.error) return <Failed error={q.error} retry={q.refetch} />
   if (!q.data) return <Loading rows={2} h="h-40" />
-  const r = q.data, text = `Deliver on campus and get paid between classes. Join UIU Campus Delivery with my code ${r.code}: ${location.origin}/app/deliver`
+  const r = q.data, text = `Deliver on campus and get paid between classes. Join UIU Campus Delivery with my code ${r.code}: ${HOME}/app/deliver`
   const share = () => (navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast.success('Invitation copied'), () => toast.error('Copying was blocked. Share the code instead.')))
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">

@@ -8,6 +8,7 @@ import asyncpg
 from fastapi import WebSocket
 
 from .config import get_config
+from .db import tls
 
 log = logging.getLogger("campus.events")
 CHANNEL = "campus_events"
@@ -18,13 +19,16 @@ async def emit(conn, channels: list[str], kind: str, data: dict | None = None):
 
 
 class Hub:
+    KEEPALIVE = 45  # seconds between checks of the listening connection
+
     def __init__(self):
         self.channels: dict[str, set[WebSocket]] = defaultdict(set)
-        self.task: asyncio.Task | None = None
+        self.wanted, self.live = asyncio.Event(), asyncio.Event()
 
     def join(self, ws: WebSocket, channels: list[str]):
         for c in channels:
             self.channels[c].add(ws)
+        self.wanted.set()
 
     def leave(self, ws: WebSocket):
         for c in list(self.channels):
@@ -54,21 +58,39 @@ class Hub:
         for ws in targets:
             asyncio.get_running_loop().create_task(self._deliver(ws, text, msg["type"] == "account.changed"))
 
+    async def listening(self):
+        """Wait until events reach this process, so a client told "ready" misses nothing after that."""
+        await asyncio.wait_for(self.live.wait(), 15)
+
     async def run(self):
+        """Hold a LISTEN connection while anyone is connected, and none otherwise, so an idle database can sleep."""
+        was_live = False
         while True:
-            conn = None
+            conn, lost = None, asyncio.Event()
             try:
-                conn = await asyncpg.connect(get_config().database_url)
+                await self.wanted.wait()
+                url = get_config().database_url
+                conn = await asyncpg.connect(url, ssl=tls(url), timeout=20, server_settings={"application_name": "campus-events"})
+                conn.add_termination_listener(lambda _, lost=lost: lost.set())
                 await conn.add_listener(CHANNEL, self.dispatch)
-                # After a reconnect clients may have missed events, so ask them to refetch.
-                for ws in {w for s in self.channels.values() for w in s}:
-                    await self._send(ws, '{"type":"resync","data":{}}')
-                while True:
-                    await asyncio.sleep(20)
-                    await conn.execute("select 1")
+                self.live.set()
+                if was_live:  # clients may have missed events, so ask them to refetch
+                    for ws in {w for s in self.channels.values() for w in s}:
+                        await self._send(ws, '{"type":"resync","data":{}}')
+                was_live = True
+                while self.channels:
+                    try:
+                        await asyncio.wait_for(lost.wait(), self.KEEPALIVE)
+                        raise ConnectionError("closed by the server")
+                    except asyncio.TimeoutError:
+                        await conn.execute("select 1", timeout=15)
+                self.live.clear()
+                self.wanted.clear()
+                was_live = False
             except asyncio.CancelledError:
                 raise
             except Exception as e:
+                self.live.clear()
                 log.warning("event listener lost its connection, retrying: %s", e)
                 await asyncio.sleep(2)
             finally:

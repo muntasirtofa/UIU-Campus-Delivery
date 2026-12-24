@@ -22,8 +22,8 @@ moves = RateLimit(40, 60)
 @router.post("/apply", status_code=201)
 async def apply(conn: Conn, user: User, student_id: Annotated[str, Form(pattern=r"^[0-9]{6,14}$")], department: Annotated[str, Form(min_length=2, max_length=80)],
                 id_card: Annotated[UploadFile, File()], motivation: Annotated[str, Form(max_length=500)] = "", referral_code: Annotated[str, Form(max_length=12)] = ""):
-    current = await conn.fetchval("select status::text from delivery_partners where user_id=$1", user["id"])
-    if current and current != "rejected":
+    current = await conn.fetchrow("select status::text status, id_card_path from delivery_partners where user_id=$1", user["id"])
+    if current and current["status"] != "rejected":
         raise conflict("already_applied", "You have already applied.")
     referrer = None
     if code := referral_code.strip().upper():
@@ -31,13 +31,15 @@ async def apply(conn: Conn, user: User, student_id: Annotated[str, Form(pattern=
         if not referrer or referrer == user["id"]:
             raise AppError(422, "bad_referral", "That referral code does not exist.")
     image = storage.clean_image(await id_card.read(storage.MAX_BYTES + 1))
-    path = await storage.save(user["id"], image)
+    path = await storage.save(conn, user["id"], image)
     try:
         async with conn.transaction():
             await conn.execute("""insert into delivery_partners(user_id,student_id,department,id_card_path,motivation,referral_code) values($1,$2,$3,$4,$5,$6)
                 on conflict (user_id) do update set status='pending', student_id=excluded.student_id, department=excluded.department, id_card_path=excluded.id_card_path,
                 motivation=excluded.motivation, applied_at=now(), review_note=null, reviewed_by=null, reviewed_at=null""",
                 user["id"], student_id, department.strip(), path, motivation.strip() or None, "".join(secrets.choice("23456789ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(7)))
+            if current:  # applying again: the old photo is no longer needed
+                await storage.remove(conn, current["id_card_path"])
             if referrer:
                 await conn.execute("insert into partner_referrals(referee_id,referrer_id) values($1,$2) on conflict do nothing", user["id"], referrer)
     except asyncpg.UniqueViolationError:

@@ -80,23 +80,21 @@ create trigger wallet_transactions_no_truncate before truncate on wallet_transac
 create trigger admin_logs_no_truncate before truncate on admin_activity_logs for each statement execute function forbid_change();
 
 -- 3. New accounts -------------------------------------------------------------
--- Runs for every sign-up, including ones made directly against Supabase Auth, so
--- the campus e-mail rule cannot be bypassed and a role can never be self-assigned.
-create function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
-declare domains jsonb; host text := lower(split_part(new.email,'@',2));
+-- The only way a profile is created. The campus e-mail rule lives here as well as in
+-- the API, and a role can never be self-assigned.
+create function create_profile(p_id uuid, p_email text, p_name text, p_phone text) returns void
+language plpgsql set search_path = public as $$
+declare domains jsonb; host text := lower(split_part(p_email,'@',2)); clean text := left(trim(coalesce(p_name,'')), 80);
 begin
   select value->'allowed_email_domains' into domains from platform_settings where key = 'access';
   if domains is not null and jsonb_array_length(domains) > 0 and not exists (
     select 1 from jsonb_array_elements_text(domains) d where host = lower(d) or host like '%.' || lower(d)) then
-    raise exception 'email domain not allowed' using errcode = 'check_violation';
+    raise exception 'email domain not allowed' using errcode = 'check_violation', constraint = 'campus_email_only';
   end if;
   insert into users (id, email, full_name, phone) values (
-    new.id, lower(new.email),
-    coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'),''), split_part(new.email,'@',1)),
-    nullif(new.raw_user_meta_data->>'phone',''));
-  insert into customer_profiles (user_id) values (new.id);
-  insert into delivery_wallets (kind, owner_id) values ('customer', new.id);
-  return new;
+    p_id, lower(p_email),
+    case when char_length(clean) >= 2 then clean else rpad(left(split_part(p_email,'@',1), 80), 2, '.') end,
+    nullif(p_phone,''));
+  insert into customer_profiles (user_id) values (p_id);
+  insert into delivery_wallets (kind, owner_id) values ('customer', p_id);
 end $$;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function handle_new_user();

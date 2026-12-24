@@ -95,12 +95,53 @@ async def tick():
             await conn.execute("update delivery_partners set is_online=false, online_since=null where is_online and coalesce(last_seen_at, online_since) + make_interval(mins => $1) <= now()", cfg.stale_partner_minutes)
 
 
+async def next_due(conn) -> float | None:
+    """Seconds until the next timed change, 0 while a job is waiting for an offer, None if nothing is pending."""
+    c = await load(conn, Dispatch)
+    left = await conn.fetchval("""select extract(epoch from min(t)-now())::float8 from (
+        select min(scheduled_for) - make_interval(mins => $1) t from delivery_requests where status='scheduled'
+        union all select min(expires_at) from delivery_requests where status='open'
+        union all select min(assigned_at) + make_interval(mins => $2) from delivery_requests where status='assigned'
+        union all select min(delivered_at) + make_interval(mins => $3) from delivery_requests where status='delivered'
+        union all select min(expires_at) from delivery_assignments where status in ('offered','reserved')
+        union all select min(clears_at) from delivery_earnings where status='pending'
+        union all select min(ends_at) from competitions where status='active'
+        union all select min(coalesce(last_seen_at, online_since)) + make_interval(mins => $4) from delivery_partners where is_online
+        union all select now() where $5 <> 'marketplace' and exists (select 1 from delivery_partners where is_online)
+            and exists (select 1 from delivery_requests d where status='open' and ($5 = 'auto' or offer_round < $6)
+                and not exists (select 1 from delivery_assignments a where a.delivery_id=d.id and a.status in ('offered','reserved')))) due""",
+        c.schedule_lead_minutes, c.no_show_minutes, c.auto_confirm_minutes, c.stale_partner_minutes, c.mode, c.offer_rounds)
+    return None if left is None else max(0.0, left)
+
+
+_changed = asyncio.Event()
+MAX_SLEEP = 6 * 3600
+
+
+def poke():
+    """Something was written, so the next due time may have moved."""
+    _changed.set()
+
+
 async def run():
+    """Tick when something is due instead of on a clock. With nothing pending no query runs, so a serverless
+    database can go to sleep, and it wakes again for the next person or the next deadline."""
+    interval = get_config().worker_interval
     while True:
+        _changed.clear()
+        wait = 30.0  # after a failure
         try:
             await tick()
+            async with db.tx() as conn:
+                due = await next_due(conn)
+            wait = MAX_SLEEP if due is None else min(due, MAX_SLEEP)
         except asyncio.CancelledError:
             raise
         except Exception:
             log.exception("worker tick failed")
-        await asyncio.sleep(get_config().worker_interval)
+        await asyncio.sleep(interval)
+        if wait > interval:
+            try:
+                await asyncio.wait_for(_changed.wait(), wait - interval + 0.05)
+            except asyncio.TimeoutError:
+                pass

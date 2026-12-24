@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
-from .. import campus
-from ..auth_providers import provider
+from .. import campus, mail
 from ..schemas import QuoteIn, Route
 from ..security import Conn, User
 from ..services import pricing
@@ -24,7 +23,7 @@ def topup_methods(w: Wallet):
 @router.get("/config")
 async def public_config(conn: Conn):
     p, w, d = await load(conn, Pricing), await load(conn, Wallet), await load(conn, Dispatch)
-    return {"password_reset": provider().can_reset, "email_domains": (await load(conn, Access)).allowed_email_domains, "topup_methods": topup_methods(w), "desk_instructions": w.desk_instructions,
+    return {"email_codes": mail.enabled(), "email_domains": (await load(conn, Access)).allowed_email_domains, "topup_methods": topup_methods(w), "desk_instructions": w.desk_instructions,
             "min_topup": w.min_topup, "max_topup": w.max_topup, "min_withdrawal": w.min_withdrawal, "max_withdrawal": w.max_withdrawal, "hold_hours": w.hold_hours,
             "base_fee": p.base_fee, "commission_pct": p.commission_pct, "max_declared_value": p.max_declared_value, "cancel_fee_pct": p.cancel_fee_pct,
             "schedule_lead_minutes": d.schedule_lead_minutes, "auto_confirm_minutes": d.auto_confirm_minutes, "max_active_jobs": d.max_active_jobs,

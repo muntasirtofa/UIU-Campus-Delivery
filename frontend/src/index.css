@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-bangla/wdth.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --ground: #f1f4ee; --surface: #ffffff; --sunken: #e7ece4; --ink: #10231c; --muted: #55675f; --line: #d9e1d8;
+  --primary: #08624a; --on-primary: #ffffff; --primary-soft: #dcece4;
+  --marigold: #ffb81c; --on-marigold: #1d1a08; --marigold-soft: #fff0cc; --marigold-ink: #7a5200;
+  --signal: #c8321a; --signal-soft: #fbe3dd;
+  --series-1: #0f8562; --series-2: #d08700;
+  --hero: #ffb81c; --hero-ink: #10231c;
+  --map-ground: #e6ece1; --map-campus: #f7f9f4; --map-field: #c9e0c2; --map-field-2: #d3e7cc; --map-road: #ffffff; --map-road-edge: #cfd8cc; --map-building: #ffffff; --map-side: #b9c8bd; --map-context: #d6ded1; --map-line: #9fb1a5;
+  --shadow: 0 1px 2px rgb(16 35 28 / .05), 0 8px 24px -12px rgb(16 35 28 / .14);
+  color-scheme: light;
+}
+.dark {
+  --ground: #0a1310; --surface: #111d18; --sunken: #0d1814; --ink: #eaf2ec; --muted: #97aaa0; --line: #21322a;
+  --primary: #4fcb9b; --on-primary: #06231a; --primary-soft: #16342a;
+  --marigold: #ffc23d; --on-marigold: #1d1a08; --marigold-soft: #362b10; --marigold-ink: #ffcf66;
+  --signal: #ff7a5f; --signal-soft: #3a1d17;
+  --series-1: #35a982; --series-2: #c98500;
+  --hero: #0b2a20; --hero-ink: #f3f7ee;
+  --map-ground: #0c1713; --map-campus: #13231c; --map-field: #1a3a2b; --map-field-2: #1d4030; --map-road: #22342b; --map-road-edge: #0a1310; --map-building: #2c4539; --map-side: #0a1511; --map-context: #182720; --map-line: #48665a;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -14px rgb(0 0 0 / .6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-ground: var(--ground); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
+  --color-primary: var(--primary); --color-on-primary: var(--on-primary); --color-primary-soft: var(--primary-soft);
+  --color-marigold: var(--marigold); --color-on-marigold: var(--on-marigold); --color-marigold-soft: var(--marigold-soft); --color-marigold-ink: var(--marigold-ink);
+  --color-signal: var(--signal); --color-signal-soft: var(--signal-soft);
+  --color-hero: var(--hero); --color-hero-ink: var(--hero-ink);
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Anek Bangla Variable', 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --radius-card: 14px;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role='button'], a, label, select { touch-action: manipulation; }
+  button:not(:disabled), [role='button'], select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--marigold); color: var(--on-marigold); }
+}
+
+@utility display { font-family: var(--font-display); font-stretch: 88%; font-weight: 700; line-height: 1; letter-spacing: -0.015em; }
+/* Figures: Anek draws the taka sign to match its numerals. */
+@utility figure { font-family: var(--font-display); font-stretch: 90%; font-weight: 650; line-height: 1; letter-spacing: -0.01em; }
+@utility tnum { font-variant-numeric: tabular-nums; }
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+/* Waybill: a ticket with a perforated stub. */
+.waybill { --notch: 9px; --stub: 128px; filter: drop-shadow(0 1px 1px rgb(16 35 28 / .06)) drop-shadow(0 8px 16px rgb(16 35 28 / .07)); }
+.waybill > .waybill-in { border-radius: 14px; background: var(--surface);
+  mask: radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+.perforation { background-image: linear-gradient(var(--line) 55%, transparent 0); background-size: 2px 9px; background-repeat: repeat-y; width: 2px; }
+
+@keyframes dash { to { stroke-dashoffset: -14; } }
+@keyframes ping-soft { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@keyframes nudge { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes grow { from { width: 0; } }
+@keyframes stamp { 0% { opacity: 0; transform: rotate(-16deg) scale(2.6); } 60% { opacity: 1; transform: rotate(-9deg) scale(.94); } 100% { opacity: 1; transform: rotate(-9deg) scale(1); } }
+@keyframes fade-in { from { opacity: 0; } }
+.skeleton { background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+}
+
+/* A bare grid gets one column that may shrink, so long unbroken text truncates instead of widening the page. */
+@layer base { .grid { grid-template-columns: minmax(0, 1fr); } }

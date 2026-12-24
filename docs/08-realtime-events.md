@@ -1,0 +1,71 @@
+# 8. Realtime Events
+
+REST changes data. The WebSocket only says *what changed*, and the client refetches it through REST, so permissions are checked in one place.
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as API
+  participant P as PostgreSQL
+  participant H as WebSocket hub
+  participant D as Partner
+  C->>A: POST /deliveries
+  A->>P: insert, hold payment, pg_notify
+  A->>P: commit
+  P-->>H: NOTIFY campus_events
+  H-->>D: market.changed
+  D->>A: GET /partner/jobs
+  D->>A: POST /partner/jobs/{id}/accept
+  A->>P: row lock, assign, pg_notify, commit
+  P-->>H: NOTIFY campus_events
+  H-->>C: delivery.updated
+```
+
+Notifications are sent inside the transaction, so PostgreSQL delivers them only after a commit. A rolled-back action is never announced, and every API process hears every event.
+
+## Connecting
+
+1. Open `/api/v1/ws` (`wss://` in production).
+2. Send `{"token": "<access token>"}` within 10 seconds. The token is never placed in the URL, where access logs would keep it.
+3. Wait for `{"type": "ready"}`.
+4. Send any text every 25 seconds. The server drops a socket that stays silent for 60 seconds. For an online partner the heartbeat also keeps them marked as present.
+
+| Close code | Meaning | What the client does |
+|---|---|---|
+| 4401 | Token missing, invalid or expired | Refreshes the session, then reconnects |
+| 4403 | Account suspended | Stops, and shows the suspension notice |
+| 4000 | Role or status changed | Reconnects to get its new channels |
+| other | Network trouble | Retries after 1, 2, 4 and up to 20 seconds, then refetches everything |
+
+## Channels
+
+The server picks the channels; a client cannot ask for one.
+
+| Channel | Who hears it |
+|---|---|
+| `user:<id>` | That person, on every open tab |
+| `partners` | Approved partners |
+| `admins` | Administrators |
+
+## Events
+
+Every message is `{"type": ..., "data": {...}}`.
+
+| Type | Sent to | Data | Sent when |
+|---|---|---|---|
+| `delivery.updated` | customer, assigned partner, admins | `id`, `status` | A delivery is created or changes status |
+| `market.changed` | partners, admins; the offered partner | `id` | A job is published, offered, held, released or taken |
+| `tracking` | customer, admins | `id`, `x`, `y`, `source` | The partner's position changes during a job. `x` and `y` are metres on the campus plan |
+| `message` | customer and assigned partner | `id`, `from`, `to`, `body` | A chat message is sent. `body` is cut at 120 characters |
+| `notification` | one person | `id`, `kind`, `title`, `body`, `link` | Something needs their attention, including money movements |
+| `partner.availability` | that partner, admins | `id`, `online` | A partner goes online or offline |
+| `ticket.updated` | the person who opened it, admins | `id` | A support case or dispute changes |
+| `feed.changed` | partners, admins | `id` | A post, like or comment changes |
+| `campus.changed` | partners, admins | | A place or path is edited |
+| `account.changed` | that person | | Role, approval or suspension changes. The socket then closes with 4000 |
+| `ready` | the connecting client | | The connection is accepted |
+| `resync` | everyone | | The API lost and regained its database listener, so clients refetch everything |
+
+Emit events with `emit(conn, channels, type, data)` from `backend/app/events.py`, always on the connection that holds the transaction. The browser side is `frontend/src/lib/live.ts`.
+
+`LISTEN` needs a session-mode database connection. Supabase's transaction pooler (port 6543) does not support it; use port 5432.

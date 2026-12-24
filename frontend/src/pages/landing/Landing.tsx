@@ -8,6 +8,8 @@ import { Link } from 'react-router'
 import { Logo, Mark } from '@/components/brand'
 import { CampusMap } from '@/components/campus/CampusMap'
 import { SIZES, Waybill } from '@/components/job'
+import { Roll } from '@/components/roll'
+import { Flock, Sky, Skyline } from '@/components/sky'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { Field, Select } from '@/components/ui/form'
@@ -36,7 +38,7 @@ function Nav() {
       <nav className="mx-auto flex h-17 max-w-[1240px] items-center gap-2 px-5" aria-label="Main">
         <Link to="/" aria-label="UIU Campus Delivery home" className={cn('mr-auto', !solid && !open && 'text-hero-ink [--mark:var(--hero-ink)] [&_*]:text-hero-ink dark:[--mark:var(--marigold)]')}><Logo /></Link>
         <div className="hidden items-center md:flex">{links.map(([h, l]) => <a key={h} href={h} className="rounded-lg px-3.5 py-2 font-semibold hover:underline hover:underline-offset-6">{l}</a>)}</div>
-        <ThemeToggle />
+        <ThemeToggle sky />
         {!signedIn && <Link to="/login" className="hidden rounded-lg px-3.5 py-2 font-semibold hover:underline hover:underline-offset-6 sm:block">Sign in</Link>}
         <Button asChild variant="ink" size="sm" className="h-10 px-4 max-sm:hidden"><Link to={signedIn ? '/app' : '/register'}>{signedIn ? 'Open the app' : 'Create account'}</Link></Button>
         <button type="button" className="grid size-10 place-items-center md:hidden" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X /> : <MenuIcon />}</button>
@@ -52,7 +54,7 @@ const HeroCopy = () => (
     <p className="mt-6 max-w-[34ch] text-[clamp(1.05rem,1.5vw,1.3rem)] font-medium leading-snug">Send books, papers and lunch across the UIU campus. A verified student carries it, and gets paid for the walk.</p>
     <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
       <Button asChild variant="ink" size="lg" className="max-sm:h-12 max-sm:px-4 max-sm:text-[15px] dark:bg-marigold dark:text-on-marigold"><Link to="/app/send">Send something</Link></Button>
-      <Button asChild variant="ghost" size="lg" className="max-sm:h-12 max-sm:px-4 max-sm:text-[15px] border-2 border-hero-ink bg-hero text-hero-ink hover:bg-hero-ink hover:text-hero"><Link to="/app/deliver">Earn on your walks</Link></Button>
+      <Button asChild variant="ghost" size="lg" className="max-sm:h-12 max-sm:px-4 max-sm:text-[15px] border-2 border-hero-ink text-hero-ink hover:bg-hero-ink hover:text-hero"><Link to="/app/deliver">Earn on your walks</Link></Button>
     </div>
   </>
 )
@@ -63,9 +65,9 @@ function Story() {
   const root = useRef<HTMLElement>(null), progress = useRef(0), dark = useDark()
   const [active, setActive] = useState(true), [ready, setReady] = useState(false)
   useGSAP(() => {
-    const panels = gsap.utils.toArray<HTMLElement>('.story-panel'), n = panels.length - 1, fill = root.current!.querySelector<HTMLElement>('.story-fill')!, rail = root.current!.querySelector<HTMLElement>('.story-rail')!
+    const panels = gsap.utils.toArray<HTMLElement>('.story-panel'), n = panels.length - 1, fill = root.current!.querySelector<HTMLElement>('.story-fill')!, rail = root.current!.querySelector<HTMLElement>('.story-rail')!, sky = root.current!.querySelector<HTMLElement>('.story-sky')!
     const paint = (p: number) => {
-      progress.current = p
+      progress.current = p; sky.style.transform = `translateY(${-Math.min(1, p * n) * 34}vh) scale(1.02)`
       panels.forEach((el, i) => {
         const off = p * n - i, o = Math.max(0, 1 - Math.max(0, Math.abs(off) - .22) * 4)
         el.style.opacity = String(o); el.style.transform = `translateY(${-off * 60}px)`; el.style.visibility = o < .02 ? 'hidden' : 'visible'
@@ -80,9 +82,8 @@ function Story() {
   return (
     <section ref={root} className="relative h-[520vh] bg-hero text-hero-ink" aria-label="How it works">
       <div className="sticky top-0 h-dvh overflow-hidden">
-        <div className={cn('absolute inset-0 transition-opacity duration-1000', ready ? 'opacity-100' : 'opacity-0')}><Suspense fallback={null}><CampusScene progress={progress} dark={dark} active={active} onReady={() => setReady(true)} /></Suspense></div>
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--hero)_24%,transparent_58%)] max-lg:bg-[linear-gradient(180deg,var(--hero)_30%,transparent_58%)]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-linear-to-b from-hero to-transparent" />
+        <div className="story-sky absolute inset-x-0 top-0 h-[140vh]"><Sky /></div>
+        <div className={cn('absolute inset-0 transition-opacity duration-1000 mask-[linear-gradient(90deg,transparent_20%,#000_54%)] max-lg:mask-[linear-gradient(180deg,transparent_36%,#000_52%)]', ready ? 'opacity-100' : 'opacity-0')}><Suspense fallback={null}><CampusScene progress={progress} dark={dark} active={active} onReady={() => setReady(true)} /></Suspense></div>
         <div className="relative mx-auto h-full max-w-[1240px] px-5">
           <div className="story-panel absolute inset-x-5 top-[max(6.5rem,17vh)] max-w-[620px] lg:top-1/2 lg:-mt-[250px]"><HeroCopy /></div>
           {STEPS.map((s, i) => (
@@ -101,7 +102,7 @@ function Story() {
 
 /** Same content without pinning or WebGL. */
 const StillStory = () => (
-  <section className="bg-hero text-hero-ink"><div className="mx-auto max-w-[1240px] px-5 pb-16 pt-28"><div className="max-w-[620px]"><HeroCopy /></div>
+  <section className="relative overflow-hidden bg-hero text-hero-ink"><Sky /><div className="relative mx-auto max-w-[1240px] px-5 pb-16 pt-28"><div className="max-w-[620px]"><HeroCopy /></div>
     <ol className="mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">{STEPS.map((s, i) => <li key={s.title}><span className="figure grid size-9 place-items-center rounded-full border-3 border-hero-ink text-lg">{i + 1}</span><h2 className="display mt-4 text-3xl">{s.title}</h2><p className="mt-2 font-medium">{s.body}</p></li>)}</ol></div></section>
 )
 
@@ -134,7 +135,7 @@ function Prices({ e }: { e: Estimate }) {
           </div>
           <div className="mt-7 min-h-[230px]" aria-live="polite">
             {e.same ? <p className="font-medium text-signal">Choose two different places.</p> : e.error ? <p className="font-medium text-signal">{e.error.message}</p> : quote && <>
-              <div className="flex items-end gap-6"><p className="figure text-[5.2rem] leading-[.8]">{taka(quote.charge)}</p><p className="pb-0.5 leading-snug text-muted">{quote.distance_m} m{quote.floors ? ` and ${quote.floors} floor${quote.floors > 1 ? 's' : ''}` : ''}<br />about {quote.eta_minutes} minutes</p></div>
+              <div className="flex items-end gap-6"><p className="figure text-[5.2rem] leading-[.8]"><Roll text={taka(quote.charge)} /></p><p className="pb-0.5 leading-snug text-muted">{quote.distance_m} m{quote.floors ? ` and ${quote.floors} floor${quote.floors > 1 ? 's' : ''}` : ''}<br />about {quote.eta_minutes} minutes</p></div>
               <dl className="mt-6 max-w-sm border-t border-line pt-2 text-[14.5px]">{quote.breakdown.map(l => <div key={l.label} className="flex justify-between py-1"><dt className="text-muted">{l.label}</dt><dd className="font-medium tnum">{taka(l.amount)}</dd></div>)}</dl>
             </>}
           </div>
@@ -155,7 +156,8 @@ function Earn({ e }: { e: Estimate }) {
     [taka(cfg.min_withdrawal), 'is the smallest withdrawal, to bKash, Nagad, Rocket or cash at the desk.'],
   ]
   return (
-    <section id="earn" className="scroll-mt-16 bg-[#08392c] px-5 py-24 text-[#eef5ec] sm:py-32">
+    <section id="earn" className="relative isolate scroll-mt-16 overflow-hidden bg-[#08392c] px-5 py-24 text-[#eef5ec] sm:py-32">
+      <Flock className="earn-flock -z-10 top-[9%]" delay={-13} seconds={44} />
       <div className="mx-auto max-w-[1240px]">
         <div className="grid items-center gap-14 lg:grid-cols-2">
           <div>
@@ -167,7 +169,7 @@ function Earn({ e }: { e: Estimate }) {
             {quote && a && b && a !== b && <>
               <Waybill className="rotate-[-1.2deg] text-ink" job={{ pickup: stop(a, a.floor_min), dropoff: stop(b, e.floor), category: 'document', description: 'The route you just priced', distance_m: quote.distance_m, eta_minutes: quote.eta_minutes, difficulty: quote.difficulty, priority: 'normal' }} amount={quote.reward} amountLabel="to the partner" />
               <div className="mt-9">
-                <label htmlFor="jobs" className="flex items-end justify-between gap-4 font-medium"><span>Carry it <strong className="text-[#ffb81c]">{n} times</strong> a week</span><span className="figure text-4xl text-[#ffb81c]">{taka(quote.reward * n)}</span></label>
+                <label htmlFor="jobs" className="flex items-end justify-between gap-4 font-medium"><span>Carry it <strong className="text-[#ffb81c]">{n} times</strong> a week</span><span className="figure text-4xl text-[#ffb81c]"><Roll text={taka(quote.reward * n)} /></span></label>
                 <input id="jobs" type="range" min={1} max={30} value={n} onChange={x => setN(+x.target.value)} className="mt-4 h-8 w-full cursor-pointer accent-[#ffb81c]" />
               </div></>}
           </div>
@@ -210,18 +212,19 @@ function Stats() {
 
 function Closing() {
   const ref = useRef<HTMLElement>(null)
-  useGSAP(() => {
-    const p = ref.current!.querySelector<SVGPathElement>('.closing-line')!, L = p.getTotalLength()
-    gsap.fromTo(p, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top 75%', end: 'bottom bottom', scrub: .6 } })
+  useGSAP(() => { // the sun and moon sink behind the campus as the page ends
+    gsap.fromTo('.closing-sky', { yPercent: -16 }, { yPercent: 9, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom bottom', scrub: .6 } })
   }, { scope: ref })
   return (
-    <footer ref={ref} className="relative overflow-hidden bg-hero text-hero-ink">
-      <svg className="pointer-events-none absolute inset-0 size-full opacity-90" viewBox="0 0 1200 520" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden><path className="closing-line" d="M640 -20V150a90 90 0 0 0 90 90h180a90 90 0 0 1 90 90v90" stroke="currentColor" strokeWidth="16" /><rect x="976" y="410" width="48" height="48" rx="9" fill="currentColor" /></svg>
-      <div className="relative mx-auto max-w-[1240px] px-5 pb-8 pt-24">
+    <footer ref={ref} className="relative isolate overflow-hidden bg-hero text-hero-ink">
+      <div className="closing-sky absolute inset-x-0 -inset-y-[18%] -z-10 [&_.sky]:[--sx:73%] [&_.sky]:[--sy:44%]"><Sky /></div>
+      <Flock className="-z-10 top-[16%]" delay={-14} seconds={38} /><Flock className="-z-10 top-[38%] scale-60" delay={-30} seconds={52} />
+      <div className="mx-auto max-w-[1240px] px-5 pt-24">
         <h2 className="display max-w-[9ch] text-[clamp(3rem,8vw,6.4rem)] font-extrabold leading-[.86]">Skip the walk. Or get paid for it.</h2>
         <div className="mt-9 flex flex-wrap gap-3"><Button asChild variant="ink" size="lg" className="dark:bg-marigold dark:text-on-marigold"><Link to="/register">Create your account</Link></Button></div>
-        <div className="mt-28 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-hero-ink/25 pt-6 text-[14px] font-medium"><Mark className="size-6 [--mark:currentColor]" /><span className="mr-auto">Built for students of United International University. Not an official university service.</span><a className="underline underline-offset-4" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Campus geometry © OpenStreetMap contributors</a></div>
       </div>
+      <Skyline className="-mt-20 h-[clamp(190px,24vw,340px)] w-full max-lg:mt-6" />
+      <div className="-mt-px bg-[#0a3a2d] text-[#e6f0e8] transition-colors duration-1000 dark:bg-[#051b18]"><div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-8 gap-y-3 px-5 pb-8 pt-5 text-[14px] font-medium"><Mark className="size-6 [--mark:currentColor]" /><span className="mr-auto">Built for students of United International University. Not an official university service.</span><a className="underline underline-offset-4" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Campus geometry © OpenStreetMap contributors</a></div></div>
     </footer>
   )
 }

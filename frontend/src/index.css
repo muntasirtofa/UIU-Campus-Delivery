@@ -13,15 +13,19 @@
   --hero: #ffb81c; --hero-ink: #10231c;
   --map-ground: #e6ece1; --map-campus: #f7f9f4; --map-field: #c9e0c2; --map-field-2: #d3e7cc; --map-road: #ffffff; --map-road-edge: #cfd8cc; --map-building: #ffffff; --map-side: #b9c8bd; --map-context: #d6ded1; --map-line: #9fb1a5;
   --shadow: 0 1px 2px rgb(16 35 28 / .05), 0 8px 24px -12px rgb(16 35 28 / .14);
+  --haze: #ffdc8c;
   color-scheme: light;
+  transition: --hero 1.3s ease, --hero-ink .9s ease;
 }
+@property --hero { syntax: '<color>'; inherits: true; initial-value: #ffb81c; }
+@property --hero-ink { syntax: '<color>'; inherits: true; initial-value: #10231c; }
 .dark {
   --ground: #0a1310; --surface: #111d18; --sunken: #0d1814; --ink: #eaf2ec; --muted: #97aaa0; --line: #21322a;
   --primary: #4fcb9b; --on-primary: #06231a; --primary-soft: #16342a;
   --marigold: #ffc23d; --on-marigold: #1d1a08; --marigold-soft: #362b10; --marigold-ink: #ffcf66;
   --signal: #ff7a5f; --signal-soft: #3a1d17;
   --series-1: #35a982; --series-2: #c98500;
-  --hero: #0b2a20; --hero-ink: #f3f7ee;
+  --hero: #0a2a2b; --hero-ink: #f3f7ee; --haze: #17504a;
   --map-ground: #0c1713; --map-campus: #13231c; --map-field: #1a3a2b; --map-field-2: #1d4030; --map-road: #22342b; --map-road-edge: #0a1310; --map-building: #2c4539; --map-side: #0a1511; --map-context: #182720; --map-line: #48665a;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 28px -14px rgb(0 0 0 / .6);
   color-scheme: dark;
@@ -73,6 +77,53 @@
 @keyframes stamp { 0% { opacity: 0; transform: rotate(-16deg) scale(2.6); } 60% { opacity: 1; transform: rotate(-9deg) scale(.94); } 100% { opacity: 1; transform: rotate(-9deg) scale(1); } }
 @keyframes fade-in { from { opacity: 0; } }
 .skeleton { background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 10px; }
+
+/* Sky. --sx and --sy place the sun and moon at their highest; --arc is the radius they swing through. */
+.sky { --sx: 71%; --sy: 21%; --arc: 78vh; --orb: 210px; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #ffb01a 0%, #ffbf3a 26%, #ffd777 52%, #ffe9b4 100%); }
+.sky > * { position: absolute; }
+.sky-night { inset: 0; opacity: 0; transition: opacity 1.5s ease; background: linear-gradient(180deg, #03111c 0%, #07252f 30%, #0e3c40 58%, #15524a 100%); }
+.dark .sky-night { opacity: 1; }
+.sky-stars { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff8df; animation: twinkle 5s ease-in-out infinite alternate; }
+.sky-shooting { position: absolute; top: 13%; left: 78%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff8df, transparent); opacity: 0; transform: rotate(-24deg); animation: shoot 17s linear 4s infinite; }
+.sky-orbit { left: var(--sx); top: var(--sy); width: 0; height: 0; transform-origin: 0 var(--arc); transition: transform 1.9s cubic-bezier(.62, .02, .18, 1); }
+.dark .sky-orbit { transform: rotate(-180deg); }
+.sky-sun, .sky-moon { position: absolute; width: var(--orb); height: var(--orb); left: calc(var(--orb) / -2); }
+.sky-sun { top: calc(var(--orb) / -2); }
+.sky-sun b { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fffdf2, #fff3c2 70%, #ffeaa3); box-shadow: 0 0 0 calc(var(--orb) * .17) rgb(255 246 206 / .34), 0 0 0 calc(var(--orb) * .42) rgb(255 243 192 / .22), 0 0 0 calc(var(--orb) * .78) rgb(255 240 180 / .14), 0 0 calc(var(--orb) * 1.1) calc(var(--orb) * .25) rgb(255 250 225 / .5); animation: breathe 7s ease-in-out infinite alternate; }
+.sky-rays { position: absolute; inset: -62%; width: 224%; height: 224%; fill: rgb(255 250 224 / .5); animation: spin 140s linear infinite; }
+.sky-moon { top: calc(2 * var(--arc) - var(--orb) * .24); transform: rotate(180deg) scale(.74); }
+.sky-moon svg { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 calc(var(--orb) * .16) rgb(214 236 216 / .07), 0 0 0 calc(var(--orb) * .4) rgb(214 236 216 / .045), 0 0 calc(var(--orb) * .9) calc(var(--orb) * .18) rgb(203 235 220 / .26); }
+/* The toggle shows what a tap brings: a moon by day, a sun by night. */
+.orb circle, .orb g { transform-origin: 12px 12px; transition: transform .6s cubic-bezier(.4, 1.4, .5, 1), opacity .35s; }
+.orb-rays { opacity: 0; transform: rotate(-60deg) scale(.4); }
+.dark .orb-rays { opacity: 1; transform: none; } .dark .orb-disc { transform: scale(.56); } .dark .orb-bite { transform: translate(14px, -12px); }
+.roll { position: relative; display: inline-block; overflow: hidden; padding-block: .12em; margin-block: -.12em; }
+.roll-strip { position: absolute; left: 0; top: 0; display: grid; transition: transform .7s cubic-bezier(.2, .9, .25, 1); }
+.roll-strip > span { padding-block: .12em; }
+.sky-cloud { overflow: visible; fill: #fff6d9; opacity: .8; transition: fill 1.4s ease, opacity 1.4s ease; animation: drift 140s linear infinite; }
+.dark .sky-cloud { fill: #2f6a69; opacity: .34; }
+.flock { position: absolute; left: 0; width: 170px; fill: #3a2a0c; overflow: visible; transition: fill 1.4s ease; animation: cross 34s linear infinite both; }
+.dark .flock { fill: #b9d4c6; }
+.flock.earn-flock { fill: #2c7a60; }
+.flock path { transform-box: fill-box; transform-origin: 50% 80%; animation: flap .66s ease-in-out infinite alternate; }
+.skyline path, .skyline rect { transition: fill 1.4s ease; }
+.skyline .far { fill: #f6ad27; } .skyline .mid { fill: #a9581b; } .skyline .front { fill: #0a3a2d; } .skyline rect { fill: #c9772c; }
+.dark .skyline .far { fill: #12474a; } .dark .skyline .mid { fill: #0d383b; } .dark .skyline .front { fill: #051b18; } .dark .skyline .lit { fill: #ffd277; } .dark .skyline .dim { fill: #0f3f41; }
+.skyline .sign, .dark .skyline .sign { fill: #2b201a; } .sign-text { font: 800 21px var(--font-display); fill: #ff4a30; }
+@media (max-width: 1023px) { .sky { --sx: 82%; --sy: 17%; --orb: 112px; --arc: 90vh; } .sky-cloud { scale: .62; } }
+/* unlayered, so it wins over the phone sizes above */
+.home-sky { --orb: 118px; --sx: 66%; --sy: 34%; --arc: 420px; }
+@media (max-width: 640px) { .home-sky { --orb: 74px; --sx: 82%; --sy: 24%; } }
+@keyframes twinkle { to { opacity: .35; } }
+@keyframes shoot { 0% { opacity: 0; translate: 0 0; } .6% { opacity: 1; } 4.500% { opacity: 0; translate: -360px 160px; } 100% { opacity: 0; translate: -360px 160px; } }
+@keyframes breathe { to { transform: scale(1.035); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes drift { from { translate: -46vw 0; } to { translate: 60vw 0; } }
+@keyframes cross { from { translate: -200px 60px; } 50% { translate: 50vw -20px; } to { translate: calc(100vw + 60px) 30px; } }
+@keyframes flap { from { transform: scaleY(1.15); } to { transform: scaleY(-.55); } }
+
+/* Switching theme inside the app opens the new one from the button. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

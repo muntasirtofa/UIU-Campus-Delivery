@@ -5,14 +5,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { FLOOR_H, G, LANES, V, VEHICLES, brickTexture, campusModel, edges, levelAt, nodes, type P } from './model'
 
 const LIGHT = {
-  night: false, bg: '#ffb81c', ground: '#b9c98a', earth: '#7c5a35', slab: '#ece1c4', road: '#8d8a80', dash: '#f6efdc', field: '#6fae4e', field2: '#7dbb59', line: '#fffdf2', strip: '#cdb277', bank: '#7ea457', water: '#3f8f98', glint: '#bfe9e4',
+  night: false, bg: '#ffdc8c', ground: '#b9c98a', earth: '#7c5a35', slab: '#ece1c4', road: '#8d8a80', dash: '#f6efdc', field: '#6fae4e', field2: '#7dbb59', line: '#fffdf2', strip: '#cdb277', bank: '#7ea457', water: '#3f8f98', glint: '#bfe9e4',
   concrete: '#dcd3c0', brick: '#c9583c', glass: ['#2d5f66', '#3d7a80', '#24505a', '#5a969a'], volume: '#2b4246', panel: '#f0e9da', steel: '#5d6a68', roof: '#b9ad97', bed: '#6e9f4c', solar: '#2c4470', context: '#efe4cc', far: '#e9d8bd',
-  tree: ['#3f7f3d', '#5c9a45', '#2f6d3c', '#7fae4c'], hall: '#f7f0df', arcade: '#4a4238', gold: '#f2a51e', sign: '#ee3524', signBack: '#3f4644', route: '#08624a', pulse: '#ffe9a8', parcel: '#d2914a', tape: '#fff4d6', pin: '#08624a', pinIn: '#ffffff', bird: '#3b2b12', sun: 3.1, sky: 1.35, sunColor: '#ffefcf', skyColor: '#eaf6ff', bounce: '#d9a24a',
+  tree: ['#3f7f3d', '#5c9a45', '#2f6d3c', '#7fae4c'], hall: '#f7f0df', arcade: '#4a4238', gold: '#f2a51e', sign: '#ee3524', signBack: '#3f4644', route: '#08624a', pulse: '#ffe9a8', parcel: '#d2914a', tape: '#fff4d6', pin: '#08624a', pinIn: '#ffffff', bird: '#4a3413', sun: 3.1, sky: 1.35, sunColor: '#ffefcf', skyColor: '#eaf6ff', bounce: '#d9a24a',
 }
 const DARK: typeof LIGHT = {
-  night: true, bg: '#0b2a20', ground: '#1b4030', earth: '#0a1d17', slab: '#2b4a3d', road: '#22342f', dash: '#6d8478', field: '#245f3c', field2: '#2b6c45', line: '#a8c9b4', strip: '#6d6a4a', bank: '#1c4a35', water: '#164a55', glint: '#ffd27a',
+  night: true, bg: '#17504a', ground: '#1b4030', earth: '#0a1d17', slab: '#2b4a3d', road: '#22342f', dash: '#6d8478', field: '#245f3c', field2: '#2b6c45', line: '#a8c9b4', strip: '#6d6a4a', bank: '#1c4a35', water: '#164a55', glint: '#ffd27a',
   concrete: '#8f9c90', brick: '#8b3f2d', glass: ['#ffc766', '#ffdf9a', '#ffb045', '#fff0c4'], volume: '#101d1b', panel: '#98a497', steel: '#5d716b', roof: '#4b5f56', bed: '#2d6340', solar: '#22395c', context: '#345246', far: '#3d5a4e',
-  tree: ['#1d5a3c', '#276b45', '#184d35', '#327650'], hall: '#b9c4b2', arcade: '#ffcf7a', gold: '#ffb733', sign: '#ff4a30', signBack: '#141f1d', route: '#ffc23d', pulse: '#fff6d8', parcel: '#ffb347', tape: '#fff0cc', pin: '#ffc23d', pinIn: '#0b2a20', bird: '#0b2a20', sun: 1.5, sky: 1.15, sunColor: '#a9cfff', skyColor: '#8fc7e8', bounce: '#16382b',
+  tree: ['#1d5a3c', '#276b45', '#184d35', '#327650'], hall: '#b9c4b2', arcade: '#ffcf7a', gold: '#ffb733', sign: '#ff4a30', signBack: '#141f1d', route: '#ffc23d', pulse: '#fff6d8', parcel: '#ffb347', tape: '#fff0cc', pin: '#ffc23d', pinIn: '#0b2a20', bird: '#c4dccf', sun: 1.5, sky: 1.15, sunColor: '#a9cfff', skyColor: '#8fc7e8', bounce: '#16382b',
 }
 type Colors = typeof LIGHT
 const lerp = THREE.MathUtils.lerp, clamp = (x: number) => Math.min(1, Math.max(0, x)), smooth = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t) }
@@ -58,15 +58,15 @@ function Campus({ c }: { c: Colors }) {
   const m = campusModel(), { gl, scene } = useThree(), tex = useMemo(brickTexture, []), pool = useMemo(poolTexture, [])
   const env = useMemo(() => { const p = new THREE.PMREMGenerator(gl), t = p.fromScene(new RoomEnvironment(), .04).texture; p.dispose(); return t }, [gl])
   useEffect(() => { scene.fog = new THREE.Fog(c.bg, 560, 1080); return () => { scene.fog = null } }, [scene, c])
-  const rise = useRef<THREE.Group>(null), roof = useRef<THREE.Group>(null), around = useRef<THREE.Group>(null), sign = useRef<THREE.MeshStandardMaterial>(null), glass = useRef<THREE.InstancedMesh>(null), done = useRef(false)
+  const rise = useRef<THREE.Group>(null), roof = useRef<THREE.Group>(null), around = useRef<THREE.Group>(null), sign = useRef<THREE.MeshStandardMaterial>(null), glass = useRef<THREE.InstancedMesh>(null), lamp = useRef(0), done = useRef(false)
   const lit = useMemo(() => m.windows.map((_, i) => ((i * 7919) % 100) / 100 < .56), [m])
   const tones = useMemo(() => c.glass.map(x => new THREE.Color(x)), [c]), unlit = useMemo(() => new THREE.Color('#1d3532'), [])
   useLayoutEffect(() => {
-    const g = glass.current!; m.windows.forEach((x, i) => { g.setMatrixAt(i, x); g.setColorAt(i, c.night && !lit[i] ? unlit : tones[(i * 31 + (i >> 3)) % tones.length]) }); g.instanceMatrix.needsUpdate = true; g.instanceColor!.needsUpdate = true; g.computeBoundingSphere()
+    const g = glass.current!; m.windows.forEach((x, i) => { g.setMatrixAt(i, x); g.setColorAt(i, c.night ? unlit : tones[(i * 31 + (i >> 3)) % tones.length]) }); g.instanceMatrix.needsUpdate = true; g.instanceColor!.needsUpdate = true; g.computeBoundingSphere(); lamp.current = 0
   }, [m, c, tones, lit, unlit])
   useLayoutEffect(() => { gl.shadowMap.autoUpdate = grow.value < 1; gl.shadowMap.needsUpdate = true }, [gl, c])
   const next = useRef(0)
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     const g = grow.value
     if (!done.current) {
       const s = Math.max(.001, outBack((g - .08) / .62)); rise.current!.scale.y = s; around.current!.scale.y = Math.max(.001, outBack((g - .02) / .5))
@@ -75,7 +75,11 @@ function Campus({ c }: { c: Colors }) {
     }
     const t = clock.elapsedTime
     if (sign.current) sign.current.emissiveIntensity = c.night ? 1.5 + Math.sin(t * 1.7) * .18 : .28
-    if (c.night && t > next.current) { next.current = t + .22; const i = Math.floor(Math.random() * lit.length); lit[i] = !lit[i]; glass.current!.setColorAt(i, lit[i] ? tones[i % tones.length] : unlit); glass.current!.instanceColor!.needsUpdate = true }
+    if (c.night && lamp.current < 1) { // windows come on one after another at nightfall
+      const n = lit.length, a = Math.floor(lamp.current * n), z = Math.floor((lamp.current = Math.min(1, lamp.current + Math.min(dt, .05) / 2)) * n)
+      for (let k = a; k < z; k++) { const i = (k * 7919) % n; if (lit[i]) glass.current!.setColorAt(i, tones[(i * 31 + (i >> 3)) % tones.length]) }
+      glass.current!.instanceColor!.needsUpdate = true
+    } else if (c.night && t > next.current) { next.current = t + .22; const i = Math.floor(Math.random() * lit.length); lit[i] = !lit[i]; glass.current!.setColorAt(i, lit[i] ? tones[i % tones.length] : unlit); glass.current!.instanceColor!.needsUpdate = true }
   })
   const q = m.mosque, treePick = useMemo(() => (i: number) => Math.floor(m.tint[i] * 3.99), [m])
   return (
@@ -122,12 +126,90 @@ function Campus({ c }: { c: Colors }) {
   )
 }
 
-/** Students on the real path network, traffic on the real roads, and a few birds. */
+/** Wings bend from the shoulder and the tips follow late; now and then a bird stops flapping and glides. */
+const flapShader = (s: { uniforms: Record<string, unknown>; vertexShader: string }) => {
+  s.uniforms.uTime = time
+  s.vertexShader = 'uniform float uTime; attribute float aPhase;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float w = abs(position.x), beat = uTime * (8. + 2.5 * fract(aPhase * 3.7)) + aPhase * 6.28, go = .18 + .82 * smoothstep(-.35, .3, sin(uTime * .7 + aPhase * 6.28));
+    transformed.y += (sin(beat) * w * .62 + sin(beat - 1.) * max(w - .85, 0.) * .75) * go + w * .1;`)
+}
+const birdGeometry = () => {
+  const g = new THREE.BufferGeometry(), v = [[0, .1, 1.05], [-.16, 0, .1], [.16, 0, .1], [0, 0, -.7], [-.32, 0, -1.15], [.32, 0, -1.15], [.1, 0, .5], [.1, 0, -.3], [1, 0, .55], [.95, 0, -.2], [2.2, 0, -.35], [-.1, 0, .5], [-.1, 0, -.3], [-1, 0, .55], [-.95, 0, -.2], [-2.2, 0, -.35]]
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.setIndex([0, 1, 2, 1, 3, 2, 3, 4, 5, 6, 7, 8, 7, 9, 8, 8, 9, 10, 11, 13, 12, 12, 13, 14, 13, 15, 14]); return g
+}
+type Fly = (i: number, t: number, out: THREE.Vector3) => void
+/** Three flocks: one circling the towers, one crossing the sky in a V, and white egrets low over the field. */
+const FLOCKS: { n: number; size: number; tone: 'dark' | 'white'; fly: Fly }[] = [
+  { n: 17, size: 1.5, tone: 'dark', fly: (i, t, o) => { const a = t * .17 + (i % 6) * .11 + Math.floor(i / 6) * .19 + Math.sin(t * .4 + i * 2.1) * .05, r = 1 + ((i * 37) % 11) / 34; o.set(6 + Math.cos(a) * 104 * r, 88 + ((i * 53) % 13) * 1.5 + Math.sin(t * .55 + i) * 3.5 + Math.sin(a) * 7, 92 + Math.sin(a) * 70 * r) } },
+  { n: 13, size: 1.7, tone: 'dark', fly: (i, t, o) => { const u = ((t + 9) % 30) / 30, k = Math.ceil(i / 2), s = 250 - u * 470 + k * 7.5, w = (i % 2 ? 1 : -1) * k * 4.6; o.set(51 - .899 * s + .438 * w, 70 + Math.sin(u * 5) * 6 + Math.sin(t * .9 + i) * .8 + k * .4, 177 + .438 * s + .899 * w) } },
+  { n: 11, size: 1.35, tone: 'white', fly: (i, t, o) => { const a = -t * .13 + 1.2 + (i % 5) * .085 + Math.floor(i / 5) * .14; o.set(-14 + Math.cos(a) * (72 + ((i * 29) % 9) * 1.6), 26 + ((i * 41) % 9) * 1.3 + Math.sin(t * .6 + i * 1.3) * 2.2 + Math.cos(a * 2) * 6, -52 + Math.sin(a) * (86 + ((i * 17) % 7) * 2)) } },
+]
+function Birds({ c, progress }: { c: Colors; progress: RefObject<number> }) {
+  const refs = useRef<(THREE.InstancedMesh | null)[]>([]), o = useMemo(() => new THREE.Object3D(), []), to = useMemo(() => new THREE.Vector3(), [])
+  const geo = useMemo(() => FLOCKS.map((f, k) => { const g = birdGeometry(); g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(Float32Array.from({ length: f.n }, (_, i) => ((i * 61 + k * 13) % 97) / 97), 1)); return g }), [])
+  useFrame(() => {
+    const t = time.value + 20, show = smooth((grow.value - .7) / .3) * (1 - smooth(progress.current * 7 - .15)) // the close-ups are about the parcel
+    FLOCKS.forEach((f, k) => {
+      const m = refs.current[k]; if (!m) return
+      m.visible = show > .01; if (!m.visible) return
+      for (let i = 0; i < f.n; i++) { f.fly(i, t, o.position); f.fly(i, t + .12, to); o.lookAt(to); o.scale.setScalar(f.size * show + .001); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }
+      m.instanceMatrix.needsUpdate = true
+    })
+  })
+  return FLOCKS.map((f, k) => <instancedMesh key={k} ref={el => { refs.current[k] = el }} args={[geo[k], undefined, f.n]} frustumCulled={false}><meshBasicMaterial color={f.tone === 'white' ? (c.night ? '#dfeee4' : '#fffef6') : c.bird} side={THREE.DoubleSide} fog={false} onBeforeCompile={flapShader as never} /></instancedMesh>)
+}
+
+/** Fireflies over the grass and between the trees, only at night. */
+function Fireflies() {
+  const { geo, mat } = useMemo(() => {
+    const n = 90, at = new Float32Array(n * 3), ph = new Float32Array(n), m = campusModel(), p = new THREE.Vector3()
+    for (let i = 0; i < n; i++) { p.setFromMatrixPosition(m.trees[(i * 53) % m.trees.length]); at.set([p.x + Math.sin(i * 9.1) * 9, p.y + 2 + (i % 7) * 1.3, p.z + Math.cos(i * 5.3) * 9], i * 3); ph[i] = (i * 61 % 97) / 97 }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3)); geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1))
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time, uGrow: grow },
+      vertexShader: 'uniform float uTime; uniform float uGrow; attribute float aPhase; varying float vA; void main() { float k = aPhase * 6.283; vec3 p = position + vec3(sin(uTime * .5 + k) * 5., sin(uTime * .8 + k * 2.) * 2., cos(uTime * .42 + k * 3.) * 5.); vA = pow(max(sin(uTime * (.9 + aPhase) + k * 4.), 0.), 3.) * step(1., uGrow); vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = 6200. / -v.z; }',
+      fragmentShader: 'varying float vA; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(1., .87, .42, vA * (pow(max(1. - d, 0.), 2.4) + smoothstep(.26, .12, d))); }' })
+    return { geo, mat }
+  }, [])
+  return <points geometry={geo} material={mat} frustumCulled={false} />
+}
+
+/**
+ * Switching between day and night: React has already set the new colours, so start every material and light from what was
+ * on screen and ease it across. Windows have their own sequence.
+ */
+type Lit = { color?: THREE.Color; groundColor?: THREE.Color; emissive?: THREE.Color; intensity?: number }
+function Dusk({ c }: { c: Colors }) {
+  const { scene } = useThree(), seen = useRef(new Map<object, { v: number[]; end: number[] }>()), run = useRef<{ k: number; items: { set: (v: number[]) => void; a: number[]; b: number[]; key: object }[] } | null>(null)
+  useLayoutEffect(() => {
+    const items: NonNullable<typeof run.current>['items'] = [], first = seen.current.size === 0
+    const track = (key: object, now: number[], set: (v: number[]) => void) => {
+      const old = seen.current.get(key), b = old && now.every((x, i) => Math.abs(x - old.v[i]) < 1e-6) ? old.end : now // untouched by React: keep easing to where it was going
+      if (old && !first && b.some((x, i) => x !== old.v[i])) { set(old.v); items.push({ set, a: old.v, b, key }) } else seen.current.set(key, { v: now, end: now })
+    }
+    const visit = (x: Lit) => { const list = [x.color, x.groundColor, x.emissive].filter(q => q instanceof THREE.Color); track(x, [...list.flatMap(q => q!.toArray()), ...(typeof x.intensity === 'number' ? [x.intensity] : [])], v => { list.forEach((q, i) => q!.fromArray(v, i * 3)); if (typeof x.intensity === 'number') x.intensity = v[list.length * 3] }) }
+    scene.traverse(q => {
+      if ((q as THREE.Light).isLight) visit(q as never)
+      const m = q as THREE.InstancedMesh; if (!m.isMesh) return
+      for (const k of [m.material].flat()) visit(k as Lit)
+      if (m.isInstancedMesh && m.instanceColor && m.count < 900) { const attr = m.instanceColor; track(attr, [...attr.array], v => { attr.array.set(v); attr.needsUpdate = true }) }
+    })
+    run.current = items.length ? { k: 0, items } : null
+  }, [c, scene])
+  useFrame((_, dt) => {
+    const r = run.current; if (!r) return
+    r.k = Math.min(1, r.k + Math.min(dt, .05) / 1.5); const e = smooth(r.k)
+    for (const i of r.items) { const v = i.b.map((x, n) => lerp(i.a[n], x, e)); i.set(v); seen.current.set(i.key, { v: r.k === 1 ? i.b : v, end: i.b }) }
+    if (r.k === 1) run.current = null
+  })
+  return null
+}
+
+/** Students on the real path network and traffic on the real roads. */
 const SHIRTS = ['#f7f1e3', '#2c5f8f', '#c8321a', '#1f6b4b', '#e9a23b', '#6b4c8a', '#e6d7bd', '#24504a']
 const FLEET = [0, 1, 0, 2, 3, 0, 2, 3, 1, 0, 2, 0, 3, 2]
 function Life({ c }: { c: Colors }) {
   const m = campusModel(), N = innerWidth < 700 ? 26 : 54
-  const body = useRef<THREE.InstancedMesh>(null), head = useRef<THREE.InstancedMesh>(null), cars = useRef<(THREE.Group | null)[]>([]), birds = useRef<(THREE.Mesh | null)[]>([])
+  const body = useRef<THREE.InstancedMesh>(null), head = useRef<THREE.InstancedMesh>(null), cars = useRef<(THREE.Group | null)[]>([])
   const people = useMemo(() => {
     const next: Record<string, string[]> = {}; for (const [a, b] of edges) { (next[a] ??= []).push(b); (next[b] ??= []).push(a) }
     const keys = Object.keys(next).filter(k => next[k].length)
@@ -147,13 +229,11 @@ function Life({ c }: { c: Colors }) {
     })
     body.current!.instanceMatrix.needsUpdate = head.current!.instanceMatrix.needsUpdate = true
     cars.current.forEach((g, i) => { if (!g) return; const l = LANES[i % 4], fast = i % 4 < 2 ? 1.5 : 1, u = (i * .271 + t * .0165 * fast) % 1; l.getPointAt(u, at); l.getTangentAt(u, dir); g.position.copy(at); g.rotation.y = Math.atan2(dir.x, dir.z); g.scale.setScalar(Math.max(.001, 1.35 * smooth(Math.sin(u * Math.PI) * 14) * show)) })
-    birds.current.forEach((b, i) => { if (!b) return; const a = t * .16 + i * .16 + (i % 2) * .05, r = 92 + i * 5; b.position.set(8 + Math.cos(a) * r, 74 + i * 2.2 + Math.sin(t * .5 + i) * 3, 40 + Math.sin(a) * r * .8); b.rotation.y = -a; b.rotation.z = -.2; b.scale.set(1.15, 1, 1.15); const flap = Math.sin(t * 7 + i * 1.7) * .9, p = (b.geometry as THREE.BufferGeometry).attributes.position; if (i === 0) { p.setY(2, flap); p.setY(4, flap); p.needsUpdate = true } })
   })
   return (
     <>
       <instancedMesh ref={body} args={[m.person, undefined, N]}><meshStandardMaterial vertexColors roughness={.9} /></instancedMesh><instancedMesh ref={head} args={[m.head, undefined, N]}><meshStandardMaterial color={c.night ? '#7a5038' : '#9a6242'} roughness={.9} /></instancedMesh>
       {FLEET.map((k, i) => <group key={i} ref={el => { cars.current[i] = el }}><mesh geometry={VEHICLES[k]}><meshStandardMaterial vertexColors roughness={.7} /></mesh>{c.night && <><mesh position={[0, 1.1, k === 1 ? 5.4 : 2.7]}><boxGeometry args={[1.8, .4, .2]} /><meshBasicMaterial color="#fff1c4" /></mesh><mesh position={[0, 1.1, k === 1 ? -5.4 : -2.7]}><boxGeometry args={[1.8, .3, .2]} /><meshBasicMaterial color="#ff4a30" /></mesh></>}</group>)}
-      {Array.from({ length: 9 }, (_, i) => <mesh key={i} geometry={m.bird} ref={el => { birds.current[i] = el }}><meshBasicMaterial color={c.bird} side={THREE.DoubleSide} /></mesh>)}
     </>
   )
 }
@@ -169,7 +249,7 @@ function Parcel({ c }: { c: Colors }) {
 
 // Camera stops: hero, request, matched, tracking, handover. a = compass angle the camera sits at, e = elevation, r = distance.
 const SHOTS = [
-  { t: V(-32, 14, -6), a: 26, e: 21, r: 560 }, { t: V(4, 14, -138), a: 160, e: 25, r: 262 }, { t: V(4, 7, -132), a: 138, e: 32, r: 285 },
+  { t: V(-32, 27, -6), a: 26, e: 18.5, r: 575 }, { t: V(4, 14, -138), a: 160, e: 25, r: 262 }, { t: V(4, 7, -132), a: 138, e: 32, r: 285 },
   { t: V(-14, 9, -112), a: 112, e: 27, r: 262 }, { t: V(-30, 15, -90), a: 74, e: 15, r: 158 },
 ]
 
@@ -237,8 +317,9 @@ export default function CampusScene({ progress, dark, active, still = false, onR
       {/* Late-afternoon sun from the north-west, so the field side and the brick towers both catch it. */}
       <directionalLight position={[-210, 190, -190]} intensity={c.sun} color={c.sunColor} castShadow shadow-mapSize={[4096, 4096]} shadow-bias={-.0005} shadow-normalBias={.5}><orthographicCamera attach="shadow-camera" args={[-270, 270, 230, -230, 1, 760]} /></directionalLight>
       <directionalLight position={[-120, 120, 240]} intensity={c.sun * .28} color={c.skyColor} />
-      <Campus c={c} /><Life c={c} />
+      <Campus c={c} /><Life c={c} /><Birds c={c} progress={progress} />{c.night && <Fireflies />}
       <Director progress={progress} c={c} still={still} />
+      <Dusk c={c} />
     </Canvas>
   )
 }

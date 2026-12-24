@@ -66,6 +66,16 @@ class ProfilePatch(Body):
     phone: Phone
 
 
+class PushEndpoint(Body):
+    endpoint: text(20, 1000)
+
+
+class PushDevice(PushEndpoint):
+    p256dh: text(80, 100)
+    auth: text(20, 30)
+    new_jobs: bool | None = None
+
+
 class Route(Body):
     pickup_location_id: int
     pickup_floor: int = 0

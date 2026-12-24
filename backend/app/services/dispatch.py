@@ -1,7 +1,7 @@
 """Who gets the job: exclusive offers to the best match, then the open marketplace."""
 from datetime import datetime, timedelta, timezone
 
-from .. import campus
+from .. import campus, push
 from ..errors import AppError, conflict
 from ..events import emit
 from ..settings_store import Dispatch, load
@@ -45,21 +45,36 @@ async def rank(conn, d, cfg: Dispatch) -> list[dict]:
     return sorted(out, key=lambda x: -x["score"])
 
 
+async def announce(conn, d):
+    """The job is open to everyone now: tell partners on duty who carry this kind of thing and want to hear about it, once."""
+    if not await conn.fetchval("update delivery_requests set announced_at=now() where id=$1 and status='open' and announced_at is null returning 1", d["id"]):
+        return
+    people = [r["user_id"] for r in await conn.fetch("""select p.user_id, p.working_hours, p.max_size::text max_size from delivery_partners p where p.is_online and p.status='approved' and p.user_id <> $2 and $3::package_category = any(p.categories)
+        and not exists (select 1 from delivery_assignments a where a.delivery_id=$1 and a.partner_id=p.user_id)""", d["id"], d["customer_id"], d["category"])
+        if SIZES.index(r["max_size"]) >= SIZES.index(d["size"]) and within_hours(r["working_hours"], datetime.now(DHAKA))]
+    if people:
+        ends = {r["id"]: r["name"] for r in await conn.fetch("select id, name from delivery_locations where id = any($1)", [d["pickup_location_id"], d["dropoff_location_id"]])}
+        await push.enqueue(conn, people, f"New job: ৳{d['reward'] / 100:.0f}", f"{ends[d['pickup_location_id']]} to {ends[d['dropoff_location_id']]}, {d['distance_m']} m", f"/partner/jobs?job={d['id']}", tag="new-job", seconds=600, high=True, jobs=True)
+
+
 async def advance(conn, d) -> bool:
     """Move an open, unclaimed job one step: offer it to someone, or leave it on the marketplace."""
     cfg = await load(conn, Dispatch)
     if cfg.mode == "marketplace" or (cfg.mode == "hybrid" and d["offer_round"] >= cfg.offer_rounds):
+        await announce(conn, d)
         return False
     if await conn.fetchval("select 1 from delivery_assignments where delivery_id=$1 and status in ('offered','reserved','accepted')", d["id"]):
         return False
     ranked = await rank(conn, d, cfg)
     if not ranked:
+        if cfg.mode == "hybrid":  # in auto mode nobody can pick a job themselves
+            await announce(conn, d)
         return False
     best = ranked[0]
     expires = datetime.now(timezone.utc) + timedelta(seconds=cfg.offer_seconds)
     await conn.execute("insert into delivery_assignments(delivery_id,partner_id,source,status,score,expires_at) values($1,$2,'auto','offered',$3,$4)", d["id"], best["partner_id"], best["score"], expires)
     await conn.execute("update delivery_requests set offer_round=offer_round+1 where id=$1", d["id"])
-    await notify(conn, best["partner_id"], "offer", f"Job offer: ৳{d['reward'] / 100:.0f}", f"You are the best match. Answer within {cfg.offer_seconds} seconds.", "/partner/jobs")
+    await notify(conn, best["partner_id"], "offer", f"Job offer: ৳{d['reward'] / 100:.0f}", f"You are the best match. Answer within {cfg.offer_seconds} seconds.", "/partner/jobs", cfg.offer_seconds)
     await emit(conn, [f"user:{best['partner_id']}", "partners", "admins"], "market.changed", {"id": d["id"]})
     return True
 
@@ -151,7 +166,7 @@ async def unassign(conn, delivery_id, reason: str, actor=None, *, expect_partner
     await conn.execute("update delivery_assignments set status=$3, ended_at=now(), reason=$2 where delivery_id=$1 and status='accepted'", d["id"], reason, "released" if blame else "cancelled")
     # A new code version means the previous partner's codes stop working.
     expires = max(d["expires_at"], datetime.now(timezone.utc) + timedelta(minutes=cfg.job_ttl_minutes))
-    d = await transition(conn, d, "open", actor, reason, partner_id=None, code_version=d["code_version"] + 1, offer_round=0, expires_at=expires, assigned_at=None, pickup_arrived_at=None)
+    d = await transition(conn, d, "open", actor, reason, partner_id=None, code_version=d["code_version"] + 1, offer_round=0, announced_at=None, expires_at=expires, assigned_at=None, pickup_arrived_at=None)
     if blame:
         await risk.after_drop(conn, old)
     await notify(conn, d["customer_id"], "delivery", "Finding a new partner", f"{d['code']} is being reassigned. Your handover codes have changed.", f"/app/d/{d['id']}")

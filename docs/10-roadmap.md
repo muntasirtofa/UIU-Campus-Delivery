@@ -10,6 +10,7 @@
 | 5 | Admin operations, risk, disputes, reports | Built |
 | 6 | Ready for any host: sign-in, codes and files on PostgreSQL, one container, GitHub preview | Built |
 | 7 | Hosting, mail server, on-campus pilot | When wanted |
-| 8 | bKash merchant checkout, web push, AI support assistant, learned ETA from real completion data | Later |
+| 8 | Phone notifications (Web Push) | Server side built, app side next |
+| 9 | bKash merchant checkout, AI support assistant, learned ETA from real completion data | Later |
 
 ETA is a transparent formula today (walking speed, floors, handling). It should become a learned model only after the pilot has produced real delivery times.

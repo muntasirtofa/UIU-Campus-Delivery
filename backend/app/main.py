@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import db, errors, web, worker
+from . import db, errors, push, web, worker
 from .config import get_config
 from .events import hub
 from .routers import admin, auth, campus, community, deliveries, me, partner, support, wallet, ws
@@ -18,7 +18,7 @@ async def lifespan(_: FastAPI):
     await db.open_pool()
     tasks = [asyncio.create_task(hub.run())]
     if get_config().run_worker:
-        tasks.append(asyncio.create_task(worker.run()))
+        tasks += [asyncio.create_task(worker.run()), asyncio.create_task(push.run())]
     yield
     for t in tasks:
         t.cancel()
@@ -37,6 +37,7 @@ async def headers(request, call_next):
     r = await call_next(request)
     if request.method not in ("GET", "HEAD", "OPTIONS"):  # committed by now
         worker.poke()
+        push.poke()
     r.headers["X-Content-Type-Options"] = "nosniff"
     if request.url.path.startswith("/api/"):
         r.headers["Cache-Control"] = "no-store"

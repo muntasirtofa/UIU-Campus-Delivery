@@ -2,10 +2,11 @@
 import asyncio
 import logging
 
-from . import db
+from . import db, push
 from .config import get_config
 from .events import emit
 from .services import deliveries, dispatch, rewards, wallet
+from .services.notify import notify
 from .settings_store import Dispatch, load
 
 log = logging.getLogger("campus.worker")
@@ -74,6 +75,13 @@ async def _finish(conn, i):
         await rewards.finish_competition(conn, c)
 
 
+async def _go_offline(conn, i):  # their phone went quiet, so stop sending them offers and say so
+    minutes = (await load(conn, Dispatch)).stale_partner_minutes
+    if await conn.fetchval("update delivery_partners set is_online=false, online_since=null where user_id=$1 and is_online and coalesce(last_seen_at, online_since) + make_interval(mins => $2) <= now() returning 1", i, minutes):
+        await emit(conn, [f"user:{i}", "admins"], "partner.availability", {"id": i, "online": False})
+        await notify(conn, i, "partner", "You are offline", "We have not heard from your phone for a while. Go online again to get jobs.", "/partner")
+
+
 async def tick():
     async with db.pool.acquire() as guard, guard.transaction():
         if not await guard.fetchval("select pg_try_advisory_xact_lock($1)", LOCK):
@@ -91,8 +99,7 @@ async def tick():
         await _each("select id from delivery_requests where status='delivered' and delivered_at + make_interval(mins => $1) <= now()", _auto_confirm, cfg.auto_confirm_minutes)
         await _each("select id from delivery_earnings where status='pending' and clears_at <= now() limit 200", _clear)
         await _each("select id from competitions where status='active' and ends_at <= now()", _finish)
-        async with db.tx() as conn:
-            await conn.execute("update delivery_partners set is_online=false, online_since=null where is_online and coalesce(last_seen_at, online_since) + make_interval(mins => $1) <= now()", cfg.stale_partner_minutes)
+        await _each("select user_id from delivery_partners where is_online and coalesce(last_seen_at, online_since) + make_interval(mins => $1) <= now()", _go_offline, cfg.stale_partner_minutes)
 
 
 async def next_due(conn) -> float | None:
@@ -132,6 +139,7 @@ async def run():
         wait = 30.0  # after a failure
         try:
             await tick()
+            push.poke()
             async with db.tx() as conn:
                 due = await next_due(conn)
             wait = MAX_SLEEP if due is None else min(due, MAX_SLEEP)

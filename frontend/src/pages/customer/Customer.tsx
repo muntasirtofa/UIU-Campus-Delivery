@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Choice, Field, Input, Select } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/overlay'
 import { Txns } from '@/components/txns'
+import { Flock, Sky } from '@/components/sky'
 import { api, type ApiError } from '@/lib/api'
 import { useAction, useApi, useCampus, useConfig, useDebounced, useMe } from '@/lib/hooks'
 import type { Category, Delivery, DeliveryDetail, Loc, Priority, Quote, Size } from '@/lib/types'
@@ -26,7 +27,8 @@ export function Home() {
   const me = useMe().data!, active = useApi<Delivery[]>(['deliveries', 'active'], '/deliveries?scope=active'), past = useApi<Delivery[]>(['deliveries', 'recent'], '/deliveries?scope=past&limit=4')
   return (
     <div className="grid gap-12">
-      <section className="relative overflow-hidden rounded-[20px] bg-hero p-6 text-hero-ink sm:p-9">
+      <section className="relative isolate overflow-hidden rounded-[20px] bg-hero p-6 text-hero-ink sm:p-9">
+        <Sky className="home-sky -z-10" /><Flock className="-z-10 top-[22%] scale-75" delay={-15} seconds={40} />
         <div className="flex flex-wrap items-start justify-between gap-6"><h1 className="display max-w-[14ch] text-[clamp(2.3rem,5.4vw,4rem)] leading-[.92]">What are you sending, {me.full_name.split(' ')[0]}?</h1><Link to="/app/wallet" className="rounded-xl border-2 border-hero-ink px-4 py-2.5 transition-colors hover:bg-hero-ink hover:text-hero"><span className="block text-[13px] font-semibold">Wallet</span><span className="figure text-2xl">{taka(me.balance)}</span></Link></div>
         <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">{(Object.keys(CATEGORIES) as Category[]).map(k => { const C = CATEGORIES[k]; return <Link key={k} to={`/app/send?category=${k}`} className="group grid content-between gap-5 rounded-xl bg-surface p-4 text-ink transition-transform duration-200 hover:-translate-y-1 last:max-sm:col-span-2"><C.icon className="size-6 text-primary" /><span className="font-semibold leading-tight">{C.label}</span></Link> })}</div>
       </section>

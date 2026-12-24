@@ -1,10 +1,13 @@
 from fastapi import APIRouter
 
-from ..schemas import ProfilePatch
-from ..security import Conn, User
+from .. import push
+from ..errors import AppError
+from ..schemas import ProfilePatch, PushDevice, PushEndpoint
+from ..security import Conn, RateLimit, User
 from ..services import wallet
 
 router = APIRouter(prefix="/me", tags=["Me"])
+push_limit = RateLimit(20, 60)
 
 
 @router.get("")
@@ -29,3 +32,27 @@ async def notifications(conn: Conn, user: User, before: int | None = None):
 @router.post("/notifications/read", status_code=204)
 async def read_all(conn: Conn, user: User):
     await conn.execute("update notifications set read_at=now() where user_id=$1 and read_at is null", user["id"])
+
+
+@router.get("/push")
+async def push_key(user: User):
+    """The key a browser needs to turn on phone notifications."""
+    return {"key": push.public_key()}
+
+
+@router.put("/push")
+async def push_on(body: PushDevice, conn: Conn, user: User):
+    push_limit.check(str(user["id"]))
+    return {"new_jobs": await push.register(conn, user["id"], body.endpoint, body.p256dh, body.auth, body.new_jobs)}
+
+
+@router.post("/push/off", status_code=204)
+async def push_off(body: PushEndpoint, conn: Conn, user: User):
+    await push.forget(conn, user["id"], body.endpoint)
+
+
+@router.post("/push/test", status_code=202)
+async def push_test(body: PushEndpoint, conn: Conn, user: User):
+    push_limit.check(str(user["id"]))
+    if not await push.enqueue(conn, [user["id"]], "Notifications are working", "This is how updates will look.", "/app/account", tag="test", seconds=300, high=True, endpoint=body.endpoint):
+        raise AppError(404, "not_found", "This browser is not registered. Turn notifications off and on again.")

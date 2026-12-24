@@ -272,6 +272,7 @@ Sign-in (`accounts.logins`, `accounts.sessions`, `accounts.email_codes`) and ID 
 | completed_at | timestamp with time zone |  |  |  |
 | closed_at | timestamp with time zone |  |  |  |
 | close_reason | text |  |  |  |
+| announced_at | timestamp with time zone |  |  |  |
 
 - CHECK ((charge > 0))
 - CHECK ((charge = (commission + reward)))

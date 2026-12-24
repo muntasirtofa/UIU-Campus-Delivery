@@ -25,6 +25,10 @@ Errors are always `{"error": {"code", "message", ...}}`. Money is integer poisha
 | PATCH | `/me` |  | full_name, phone |
 | GET | `/me/notifications` | before |  |
 | POST | `/me/notifications/read` |  |  |
+| GET | `/me/push` |  |  |
+| PUT | `/me/push` |  | endpoint, p256dh, auth, new_jobs |
+| POST | `/me/push/off` |  | endpoint |
+| POST | `/me/push/test` |  | endpoint |
 
 ## Campus and public
 

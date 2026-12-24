@@ -138,6 +138,7 @@ async def reset(ticket: UUID, code: str, password: str):
         uid = await conn.fetchval("update accounts.logins set password_hash=$2 where email=$1 returning id", row["email"], hashed)
         if uid:
             await conn.execute("delete from accounts.sessions where user_id=$1", uid)
+            await conn.execute("delete from private.push_devices where user_id=$1", uid)
     await _use_code(ticket, "reset", code, apply)
 
 

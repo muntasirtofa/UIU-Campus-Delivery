@@ -200,7 +200,7 @@ function build() {
     sign, signAt: { p: V(sm[0] - Math.sin(sr) * -1.5, G + FLOOR_H * 9.1, sm[1] - Math.cos(sr) * 1.5), r: sr },
     roads, joints, dashes, lamps: lamps.map(([x, y]) => mat4(x, inside([x, y], boundary) ? G : .1, y)), lamp: merge([paint(new THREE.CylinderGeometry(.12, .18, 7, 6).translate(0, 3.5, 0), '#4b5552'), box(.9, .3, .9, 0, 7, 0, '#fff3cf')]), glow: new THREE.CircleGeometry(8, 28).rotateX(-Math.PI / 2).translate(0, .42, 0), trees, tint, tree, water: extrude(geo.fountain as P[], .5, G), bus: extrude(geo.bus as P[], .3, .1), context, far, mosque: mosqueParts,
     box: new THREE.BoxGeometry(1, 1, 1), disc: new THREE.CylinderGeometry(1, 1, 1, 20), person: merge([paint(new THREE.CapsuleGeometry(.42, .9, 4, 8).translate(0, 1.15, 0), '#ffffff')]), head: new THREE.SphereGeometry(.36, 10, 8).translate(0, 2.35, 0),
-    minaret: new THREE.CylinderGeometry(1.9, 2.9, 46, 18), bird: (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, .7, 0, 0, -.5, 2.4, 0, -.5, 0, 0, .7, -2.4, 0, -.5, 0, 0, -.5]), 3)); g.computeVertexNormals(); return g })(),
+    minaret: new THREE.CylinderGeometry(1.9, 2.9, 46, 18),
   }
 }
 export type Model = ReturnType<typeof build>

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from .. import campus
+from .. import campus, push
 from ..errors import not_found
 from ..events import emit
 from ..schemas import DeliveryIn, Message, Rating, Reason
@@ -90,4 +90,5 @@ async def send(delivery_id: UUID, body: Message, conn: Conn, user: User):
     mid = await conn.fetchval("insert into delivery_messages(delivery_id,sender_id,body) values($1,$2,$3) returning id", delivery_id, user["id"], body.body)
     other = r["partner_id"] if role == "customer" else r["customer_id"]
     await emit(conn, [f"user:{r['customer_id']}", f"user:{r['partner_id']}"], "message", {"id": delivery_id, "from": user["full_name"], "to": other, "body": body.body[:120]})
+    await push.enqueue(conn, [other], user["full_name"], body.body, f"/partner/job/{delivery_id}" if role == "customer" else f"/app/d/{delivery_id}", tag=f"chat:{delivery_id}", seconds=3600, high=True)
     return {"id": mid}

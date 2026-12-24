@@ -62,11 +62,13 @@ async def test_hold_and_auto_mode(world, dispatch_mode):
     assert (await a.post(f"/partner/jobs/{did}/hold", expect=409))["error"]["code"] == "held_before"
     await b.post(f"/partner/jobs/{did}/accept", expect=200)
     await everyone_offline()
+    await sql("update delivery_requests set expires_at=now() where status='open'")  # jobs left by other tests would be offered first
+    await worker.tick()
     await dispatch_mode(mode="auto")
     did = await world.delivery(c)
     await a.post("/partner/availability", {"online": True}, 200)
     await worker.tick()
-    assert (await a.get("/partner/jobs"))["jobs"][0]["hold"]
+    assert [j["id"] for j in (await a.get("/partner/jobs"))["jobs"] if j["hold"]] == [did]
     await a.post(f"/partner/jobs/{did}/accept", expect=200)
 
 

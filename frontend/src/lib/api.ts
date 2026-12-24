@@ -79,6 +79,9 @@ export const api = {
 }
 export async function signOut() {
   const s = useSession.getState().session
+  // This browser stops getting this person's notifications. push.ts then drops the subscription itself.
+  const sub = await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL).then(r => r?.pushManager?.getSubscription()).catch(() => null)
+  if (s && sub) await api.post('/me/push/off', { endpoint: sub.endpoint }).catch(() => {})
   if (s) await api.post('/auth/logout', { refresh_token: s.refresh_token }).catch(() => {})
   useSession.getState().set(null)
 }

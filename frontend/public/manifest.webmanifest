@@ -1,0 +1,20 @@
+{
+  "name": "UIU Campus Delivery",
+  "short_name": "Campus",
+  "description": "Send small things across the UIU campus, or get paid to carry them.",
+  "id": "./app",
+  "start_url": "./app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffb81c",
+  "theme_color": "#ffb81c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Send something", "url": "./app/send" },
+    { "name": "Find a job", "url": "./partner/jobs" }
+  ]
+}

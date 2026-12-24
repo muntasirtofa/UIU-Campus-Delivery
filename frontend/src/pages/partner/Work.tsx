@@ -8,6 +8,7 @@ import { CampusMap } from '@/components/campus/CampusMap'
 import { Stat } from '@/components/chart'
 import { Chat, PersonCard, Progress, RateCard, ReasonDialog, Timeline } from '@/components/delivery'
 import { CATEGORIES, SIZES, StatusBadge, Waybill } from '@/components/job'
+import { PushNudge } from '@/components/push'
 import { PageHead, Shell } from '@/components/shell'
 import { Badge, Card, CardTitle, Empty, Failed, Loading, Rating, Skeleton } from '@/components/ui/bits'
 import { Button } from '@/components/ui/button'
@@ -61,6 +62,7 @@ export function Today() {
   return (
     <div className="grid gap-8">
       <div className="flex flex-wrap items-end justify-between gap-5"><h1 className="display max-w-[18ch] text-[clamp(2.2rem,5vw,3.6rem)] leading-[.95]">{act.data?.length ? `${act.data.length === 1 ? 'One job' : `${act.data.length} jobs`} in your hands` : online ? (open.length ? `${plural(open.length, 'job')} waiting` : 'You’re online. Sit tight.') : `Ready when you are, ${me.full_name.split(' ')[0]}.`}</h1>{!online && <Button size="lg" variant="marigold" busy={set.isPending} onClick={() => set.mutate(true)}><Radar />Go online</Button>}</div>
+      {online && <PushNudge>Get job offers and messages on your phone, even with this page closed.</PushNudge>}
       <AnimatePresence>{held && <OfferCard key={held.id} job={held} />}</AnimatePresence>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="grid gap-6">

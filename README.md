@@ -6,7 +6,7 @@ A standalone product: one web app, one API, one PostgreSQL database.
 
 | Side | What it covers |
 |---|---|
-| **Customer** | Send or schedule a delivery, live tracking, handover codes, chat, ratings, disputes, wallet and statements |
+| **Customer** | Send or schedule a delivery, live tracking, phone notifications, handover codes, chat, ratings, disputes, wallet and statements |
 | **Partner** | Application with ID card, job marketplace, offers and holds, step-by-step routes, code or QR verification, earnings and withdrawals, community, competitions, badges, referrals |
 | **Admin** | Live operations, manual assignment, partner approval, finance, cases, risk flags, campus editor, printable QR posters, rules, reports, audit log |
 
@@ -91,7 +91,7 @@ From `backend`, with the database running:
 .venv\Scripts\python -m pytest
 ```
 
-The tests use real PostgreSQL in separate `cd_test*` databases. They cover the delivery lifecycle, permissions, simultaneous actions (two partners taking one job, double payment) and the ledger. To run files at the same time, give each its own `TEST_DB`, such as `cd_test_races`.
+The tests use real PostgreSQL in separate `cd_test*` databases. They cover the delivery lifecycle, permissions, simultaneous actions (two partners taking one job, double payment), the ledger and phone notifications. To run files at the same time, give each its own `TEST_DB`, such as `cd_test_races`.
 
 Before pushing frontend changes, run `npm run build` in `frontend`. It type-checks as well.
 
@@ -103,7 +103,7 @@ You need a server that keeps running, PostgreSQL 16 or newer, and a mail server.
 
 1. Copy `.env.example` to `.env` and fill it in, with `ENVIRONMENT=production`.
 2. Run `docker compose up --build --detach`. This starts PostgreSQL and the app on port 8000, and creates the tables.
-3. Put HTTPS in front of it, with Caddy, nginx or your host's own proxy. Phone cameras and location only work over HTTPS.
+3. Put HTTPS in front of it, with Caddy, nginx or your host's own proxy. Phone cameras, location and notifications only work over HTTPS.
 4. Sign up in the app, then make yourself the administrator: `docker compose exec app python -m app.cli make-admin you@bscse.uiu.ac.bd`
 5. Back up the database. It holds everything, ID photos included: `docker compose exec db pg_dump -U campus campus_delivery > backup.sql`
 
@@ -113,12 +113,21 @@ You need a server that keeps running, PostgreSQL 16 or newer, and a mail server.
 |---|---|
 | `ENVIRONMENT` | `production` |
 | `DATABASE_URL` | The direct connection string, for a user that may create roles. A transaction pooler does not support live updates |
-| `APP_SECRET` | At least 32 random characters. Changing it later invalidates open handover codes |
+| `APP_SECRET` | At least 32 random characters. Changing it later invalidates open handover codes, and each device gets notifications again only after its owner next opens the app |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Your mail server. Sign-up and password reset send codes through it |
 
 **The website somewhere else, such as Vercel or GitHub Pages.** Host the API as above and set its `CORS_ORIGINS` to the website's address without a path. For Vercel, use `frontend` as the project folder and set `VITE_API_URL` to the API's address. For GitHub Pages, add that address as the repository variable `API_URL`. The API itself does not fit Vercel functions, because it keeps WebSocket connections open and runs scheduled work.
 
 Put the API close to the database. When nobody is connected and nothing is due, the app sends no queries, so a database that sleeps when idle can do so.
+
+## Phone notifications
+
+People turn them on under **Account**, or partners under **Profile**, and "Send a test" checks that they arrive. They work with the page closed and need no outside account or setup, only HTTPS and a server that may make outgoing HTTPS requests.
+
+- **Android and computers:** Chrome, Edge and Firefox.
+- **iPhone and iPad:** the site must be added to the Home Screen first. The app shows how.
+
+Partners on duty hear about new jobs that fit what they carry. Handover codes are never put in a notification.
 
 ## Project layout
 
@@ -126,6 +135,7 @@ Put the API close to the database. When nobody is connected and nothing is due, 
 backend/app/routers     HTTP and WebSocket endpoints
 backend/app/services    Business rules: dispatch, ledger, pricing, rewards
 backend/app/worker.py   Scheduled jobs, offer expiry, earnings release
+backend/app/push.py     Phone notifications
 frontend/src/pages      Customer, partner and admin screens
 frontend/src/components Shared interface, 2D map, 3D campus
 database/migrations     Tables, integrity rules, row level security, reference data
@@ -146,6 +156,7 @@ After a migration or route change, regenerate the ER, schema and API pages with 
 - **Online payment.** Top-ups are mobile money transfers that an admin checks, and withdrawals are paid by hand and recorded with a reference.
 - **AI support.** Support is handled by people.
 - **Password reset** needs a mail server. Without one, which is only allowed in development, sign-up skips the email code.
+- **Notifications on real phones are untested.** They were tested in Edge on Windows, through Microsoft's push service.
 - **Building details need checking on site.** The floor count was taken from photos, and places marked "Check position" in the campus editor are estimates.
 
 Campus map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.

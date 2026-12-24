@@ -2,6 +2,7 @@ import { Footprints, Lock, Medal, PackageCheck, Plus, Route, Star, Timer, Trash2
 import { useState } from 'react'
 import { Dial, Stat } from '@/components/chart'
 import { CATEGORIES, SIZES } from '@/components/job'
+import { PushCard } from '@/components/push'
 import { PageHead } from '@/components/shell'
 import { Card, CardTitle, Failed, Loading, Rating } from '@/components/ui/bits'
 import { Button } from '@/components/ui/button'
@@ -49,6 +50,7 @@ export function ProfilePage() {
         <div className="grid gap-6">
           <Card><div className="grid grid-cols-2 gap-6 sm:grid-cols-4"><Stat label="Delivered" value={m.completed} /><Stat label="Walked" value={m.distance_m < 1000 ? `${m.distance_m} m` : `${(m.distance_m / 1000).toFixed(1)} km`} /><Stat label="On time in a row" value={m.on_time_streak} /><Stat label="Five stars" value={m.five_star} /></div></Card>
           <Card><CardTitle action={<span className="text-muted">{p.achievements.filter(a => a.earned_at).length} of {p.achievements.length}</span>}>Badges</CardTitle><ul className="grid gap-x-6 gap-y-5 sm:grid-cols-2">{p.achievements.map(a => { const I = ICONS[a.icon] ?? Medal, got = !!a.earned_at; return <li key={a.code} className="flex gap-3.5"><span className={cn('relative grid size-13 shrink-0 place-items-center rounded-2xl', got ? 'bg-marigold text-on-marigold' : 'bg-sunken text-muted')}><I className="size-6" />{!got && <Lock className="absolute -bottom-1 -right-1 size-4.5 rounded-full bg-surface p-0.5" />}</span><div className="min-w-0 flex-1"><p className="font-semibold">{a.name}{a.reward > 0 && <span className="ml-2 text-[13px] font-normal text-muted">{taka(a.reward, 0)}</span>}</p><p className="text-[13.5px] leading-snug text-muted">{got ? `Earned ${fullDay(a.earned_at!)}` : a.description}</p>{!got && <div className="mt-2 flex items-center gap-2 text-[12px] text-muted tnum"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken"><span className="block h-full bg-primary" style={{ width: `${(a.progress / a.threshold) * 100}%` }} /></span>{a.progress}/{a.threshold}</div>}</div></li> })}</ul></Card>
+          <PushCard jobs />
           <Preferences p={p} />
         </div>
       </div></>

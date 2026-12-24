@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageHead } from '@/components/shell'
 import { StatusBadge } from '@/components/job'
+import { PushCard } from '@/components/push'
 import { Badge, Card, CardTitle, Empty, Failed, Loading } from '@/components/ui/bits'
 import { Button } from '@/components/ui/button'
 import { Choice, Field, Input, Select, Textarea, ToggleRow } from '@/components/ui/form'
@@ -110,6 +111,7 @@ export function Account() {
       <div className="grid gap-6">
         <Card><div className="mb-6 flex items-center gap-4"><span className="figure grid size-16 place-items-center rounded-full bg-marigold text-2xl text-on-marigold" aria-hidden>{initials}</span><div className="min-w-0"><p className="truncate text-lg font-semibold">{me.email}</p><p className="text-muted">Member since {fullDay(me.created_at)}</p></div></div>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); save.mutate(new FormData(e.currentTarget)) }}><Field label="Full name"><Input name="full_name" required minLength={2} maxLength={80} defaultValue={me.full_name} /></Field><Field label="Mobile number" hint="Shown only to the person on your active delivery"><Input name="phone" type="tel" required pattern="\+?[0-9]{10,15}" title="A number like 01712345678" defaultValue={me.phone ?? ''} /></Field><Button type="submit" busy={save.isPending} className="justify-self-start">Save changes</Button></form></Card>
+        <PushCard jobs={me.partner?.status === 'approved'} />
         <Card><CardTitle>Appearance</CardTitle><ToggleRow label="Dark theme" hint="Easier on the eyes in the evening" checked={dark} onCheckedChange={setTheme} /></Card>
         <div className="grid gap-4 sm:grid-cols-2"><Link to="/app/wallet" className="flex items-center gap-4 rounded-card border border-line bg-surface p-5 hover:shadow-card"><Wallet className="size-6 text-primary" /><span><span className="block font-semibold">Wallet</span><span className="text-muted">{taka(me.balance)} available</span></span></Link><Link to={me.partner?.status === 'approved' ? '/partner/profile' : '/app/deliver'} className="flex items-center gap-4 rounded-card border border-line bg-surface p-5 hover:shadow-card"><Footprints className="size-6 text-primary" /><span><span className="block font-semibold">Delivery partner</span><span className="text-muted">{{ approved: 'Approved', pending: 'Under review', rejected: 'Not approved', suspended: 'Suspended', none: 'Not applied' }[me.partner?.status ?? 'none']}</span></span></Link></div>
         <Button variant="outline" className="justify-self-start" onClick={signOut}>Sign out</Button>

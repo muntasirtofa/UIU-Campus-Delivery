@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Choice, Field, Input, Select } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/overlay'
 import { Txns } from '@/components/txns'
+import { PushNudge } from '@/components/push'
 import { Flock, Sky } from '@/components/sky'
 import { api, type ApiError } from '@/lib/api'
 import { useAction, useApi, useCampus, useConfig, useDebounced, useMe } from '@/lib/hooks'
@@ -123,6 +124,7 @@ export function Track() {
   return (
     <>
       <PageHead title={HEAD[d.status]!} sub={<><span className="tnum">{d.code}</span>, {d.description}</>}>{d.status === 'scheduled' && <Badge tone="money">Pickup {when(d.scheduled_for!)}</Badge>}</PageHead>
+      {(early || live) && <PushNudge className="mb-6">Hear when your partner arrives, even with this page closed.</PushNudge>}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="grid gap-6">
           <CampusMap className="h-[340px] border border-line sm:h-[460px]" pickup={d.pickup} dropoff={d.dropoff} path={d.path} live={live ? d.position : null} moving={live} label={`Route from ${d.pickup.name} to ${d.dropoff.name}`} />

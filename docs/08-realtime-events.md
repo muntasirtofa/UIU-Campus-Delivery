@@ -23,6 +23,17 @@ sequenceDiagram
 
 Notifications are sent inside the transaction, so PostgreSQL delivers them only after a commit. A rolled-back action is never announced, and every API process hears every event.
 
+## When the page is closed
+
+Everything sent as a `notification` event, plus chat messages and new open jobs, also goes to the devices where the person turned on phone notifications. The service worker, `frontend/public/sw.js`, stays silent while the app is on screen, because the event already shows there. Safari is the exception: it cancels the subscription of a site that receives a message without showing it.
+
+| Message | Who | Worth sending for |
+|---|---|---|
+| Job offer | the partner it is held for | the offer time |
+| New job | partners on duty who carry that kind and size and left "New jobs" on, once per job | 10 minutes |
+| Chat | the other person | 1 hour |
+| Everything else | the person concerned | 24 hours |
+
 ## Connecting
 
 1. Open `/api/v1/ws` (`wss://` in production).

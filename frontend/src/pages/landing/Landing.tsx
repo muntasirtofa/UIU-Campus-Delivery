@@ -217,7 +217,7 @@ function Closing() {
   }, { scope: ref })
   return (
     <footer ref={ref} className="relative isolate overflow-hidden bg-hero text-hero-ink">
-      <div className="closing-sky absolute inset-x-0 -inset-y-[18%] -z-10 [&_.sky]:[--sx:73%] [&_.sky]:[--sy:44%]"><Sky /></div>
+      <div className="closing-sky absolute inset-x-0 -inset-y-[18%] -z-10 [&_.sky]:[--sx:90%] [&_.sky]:[--sy:36%]"><Sky /></div>
       <Flock className="-z-10 top-[16%]" delay={-14} seconds={38} /><Flock className="-z-10 top-[38%] scale-60" delay={-30} seconds={52} />
       <div className="mx-auto max-w-[1240px] px-5 pt-24">
         <h2 className="display max-w-[9ch] text-[clamp(3rem,8vw,6.4rem)] font-extrabold leading-[.86]">Skip the walk. Or get paid for it.</h2>

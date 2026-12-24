@@ -79,7 +79,7 @@
 .skeleton { background: linear-gradient(90deg, var(--sunken) 25%, var(--line) 50%, var(--sunken) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 10px; }
 
 /* Sky. --sx and --sy place the sun and moon at their highest; --arc is the radius they swing through. */
-.sky { --sx: 71%; --sy: 21%; --arc: 78vh; --orb: 210px; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #ffb01a 0%, #ffbf3a 26%, #ffd777 52%, #ffe9b4 100%); }
+.sky { --sx: 90.5%; --sy: 19%; --arc: 78vh; --orb: 210px; position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #ffb01a 0%, #ffbf3a 26%, #ffd777 52%, #ffe9b4 100%); }
 .sky > * { position: absolute; }
 .sky-night { inset: 0; opacity: 0; transition: opacity 1.5s ease; background: linear-gradient(180deg, #03111c 0%, #07252f 30%, #0e3c40 58%, #15524a 100%); }
 .dark .sky-night { opacity: 1; }
@@ -110,10 +110,10 @@
 .skyline .far { fill: #f6ad27; } .skyline .mid { fill: #a9581b; } .skyline .front { fill: #0a3a2d; } .skyline rect { fill: #c9772c; }
 .dark .skyline .far { fill: #12474a; } .dark .skyline .mid { fill: #0d383b; } .dark .skyline .front { fill: #051b18; } .dark .skyline .lit { fill: #ffd277; } .dark .skyline .dim { fill: #0f3f41; }
 .skyline .sign, .dark .skyline .sign { fill: #2b201a; } .sign-text { font: 800 21px var(--font-display); fill: #ff4a30; }
-@media (max-width: 1023px) { .sky { --sx: 82%; --sy: 17%; --orb: 112px; --arc: 90vh; } .sky-cloud { scale: .62; } }
+@media (max-width: 1023px) { .sky { --sx: 86%; --sy: 14%; --orb: 112px; --arc: 90vh; } .sky-cloud { scale: .62; } }
 /* unlayered, so it wins over the phone sizes above */
-.home-sky { --orb: 118px; --sx: 66%; --sy: 34%; --arc: 420px; }
-@media (max-width: 640px) { .home-sky { --orb: 74px; --sx: 82%; --sy: 24%; } }
+.home-sky { --orb: 118px; --sx: 79%; --sy: 30%; --arc: 420px; }
+@media (max-width: 640px) { .home-sky { --orb: 74px; --sx: 84%; --sy: 21%; } }
 @keyframes twinkle { to { opacity: .35; } }
 @keyframes shoot { 0% { opacity: 0; translate: 0 0; } .6% { opacity: 1; } 4.500% { opacity: 0; translate: -360px 160px; } 100% { opacity: 0; translate: -360px 160px; } }
 @keyframes breathe { to { transform: scale(1.035); } }

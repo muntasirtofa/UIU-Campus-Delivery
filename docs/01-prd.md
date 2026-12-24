@@ -46,4 +46,4 @@ Mobile first; WCAG AA contrast, keyboard operable, reduced-motion respected; API
 | Customer never confirms | Auto-completed after the confirmation window |
 
 ## Deferred
-Payment-gateway integration, AI support assistant, push notifications to closed browsers, native apps. See the roadmap.
+Payment-gateway integration, AI support assistant, native apps. See the roadmap.

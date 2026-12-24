@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronDown, Footprints, LogOut, Send, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router'
 import { api, signOut, useSession, type ApiError } from '@/lib/api'
 import { useAction, useApi, useMe } from '@/lib/hooks'
 import { useLive, useLiveUpdates } from '@/lib/live'
+import { syncPush } from '@/lib/push'
 import type { Me } from '@/lib/types'
 import { ago, cn } from '@/lib/utils'
 import { Logo, Mark } from './brand'
@@ -54,6 +55,8 @@ type Mode = 'customer' | 'partner' | 'admin'
 export function Shell({ mode, items, children, tools, need }: { mode: Mode; items: NavItem[]; children: ReactNode; tools?: ReactNode; need?: (me: Me) => string | null }) {
   const loc = useLocation(), go = useNavigate(), session = useSession(s => s.session), me = useMe(), live = useLive(s => s.connected)
   useLiveUpdates(go)
+  const id = me.data?.id
+  useEffect(() => { if (id) syncPush(id) }, [id])
   if (!session) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (me.error) return <div className="grid min-h-dvh place-items-center p-5"><div className="w-full max-w-md"><Logo /><h1 className="display mb-5 mt-8 text-4xl">{(me.error as ApiError).status === 403 ? 'You can’t use this account' : 'We can’t reach your account'}</h1><Failed error={me.error} retry={(me.error as ApiError).status === 403 ? undefined : () => me.refetch()} /><Button variant="outline" className="mt-5" onClick={signOut}>Sign out</Button></div></div>
   if (!me.data) return <div className="grid min-h-dvh place-items-center" role="status" aria-label="Loading"><Mark className="size-12 animate-pulse text-primary" /></div>
